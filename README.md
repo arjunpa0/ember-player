@@ -29,13 +29,20 @@ The label beside the song always tells you which kind of sound you hear. Click i
 You need a Mac with macOS 15 or later, the Music app, and
 [Xcode 26](https://apps.apple.com/app/xcode/id497799835) or later to build it.
 
-```bash
-./build.sh
-```
-
-```bash
-open "dist/Ember.app"
-```
+1. Download the project:
+   ```bash
+   git clone https://github.com/arjunpa0/ember-player.git
+   ```
+   ```bash
+   cd ember-player
+   ```
+2. Build the app, then open it:
+   ```bash
+   ./build.sh
+   ```
+   ```bash
+   open "dist/Ember.app"
+   ```
 
 ### For real surround: a silent output
 
@@ -67,6 +74,21 @@ macOS asks for these the first time you open the app and play music:
 | Control of Music | To show the song, and to play, pause, skip and seek. |
 
 The app makes no network connections. After you build it again, macOS may ask again.
+
+### Uninstall
+
+Quit Ember and move `Ember.app` to the Trash. If you installed the silent output, remove it too. This asks
+for your password, and all sound stops for a moment at the end:
+
+```bash
+sudo rm -rf /Library/Audio/Plug-Ins/HAL/Ember.driver
+```
+```bash
+sudo pkgutil --forget local.ember.driver
+```
+```bash
+sudo killall coreaudiod
+```
 
 ## How it works
 
