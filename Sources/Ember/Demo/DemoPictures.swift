@@ -1,0 +1,72 @@
+#if DEBUG
+import AppKit
+import SurroundCore
+import SwiftUI
+
+/// Draws the window in each of its states, without a device, sound or the Music app:
+/// `swift run Ember --pictures <folder>`. With `--demo` instead, the real window opens on
+/// made-up music.
+enum DemoPictures {
+    enum State: CaseIterable { case ready, closed, surround, someOff, stereoOnly, simulated, boostHeld, warning, receiver }
+
+    static func saveIfAsked() -> Bool {
+        guard let i = CommandLine.arguments.firstIndex(of: "--pictures"), CommandLine.arguments.count > i + 1 else { return false }
+        save(to: URL(filePath: CommandLine.arguments[i + 1]))
+        return true
+    }
+
+    private static func save(to folder: URL) {
+        NSApplication.shared.setActivationPolicy(.prohibited)
+        NSApp.appearance = NSAppearance(named: .aqua)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let players = State.allCases.map { ($0, Player.demo($0)) }
+        // Long enough to notice that a speaker gets no sound.
+        RunLoop.main.run(until: .now + 7)
+        for (state, player) in players {
+            draw(PlayerView(player: player), to: folder.appending(path: "\(state).png"))
+            if state == .surround {
+                draw(SoundSettings(player: player, outputs: player.outputs).background(Color.paper), to: folder.appending(path: "settings.png"))
+            }
+        }
+    }
+
+    private static func draw(_ view: some View, to file: URL) {
+        let host = NSHostingView(rootView: view)
+        let window = NSWindow(contentRect: CGRect(origin: CGPoint(x: -5_000, y: -5_000), size: host.fittingSize),
+                              styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: .now + 0.2)
+        guard let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+        host.cacheDisplay(in: host.bounds, to: image)
+        try? image.representation(using: .png, properties: [:])?.write(to: file)
+    }
+}
+
+extension Player {
+    static func demo(_ state: DemoPictures.State) -> Player {
+        let demo = DemoServices()
+        demo.devices.peaks = [.left: 0.2, .right: 0.16, .center: 0.06, .subwoofer: 0.1, .surroundLeft: 0.07, .surroundRight: 0.09,
+                              .rearLeft: 0.04, .rearRight: 0.05]
+        demo.music.picture = ProcessInfo.processInfo.environment["DEMO_ARTWORK"].flatMap { try? Data(contentsOf: URL(filePath: $0)) }
+        switch state {
+        case .surround: break
+        case .ready: demo.music.now.isPlaying = false
+        case .closed: demo.music.isAvailable = false; demo.music.canOpen = false
+        case .stereoOnly: demo.music.sendsSurround = false
+        case .someOff: demo.devices.peaks[.surroundRight] = 0
+        case .simulated: demo.music.sendsSurround = false
+        case .boostHeld: demo.devices.boostLimit = 2
+        case .warning: demo.music.isSilent = true; demo.music.streamAge = .seconds(60)
+        case .receiver: demo.devices.list = [.demoReceiver, .demoLoopback]
+        }
+        if state == .warning { demo.music.now.track = .init(title: "A Song With a Very Long Title (From the Original Motion Picture)", artist: "Many Singers") }
+        let player = Player(demo.all, settings: Settings(UserDefaults(suiteName: "demo.\(UUID())")!))
+        if state == .someOff { player.toggle(.surroundLeft); player.boost = 12 }
+        if state == .boostHeld { player.boost = 20 }
+        if state == .stereoOnly { player.spreadsStereo = false; player.toggle(.left); player.toggle(.right) }
+        player.start()
+        return player
+    }
+}
+#endif

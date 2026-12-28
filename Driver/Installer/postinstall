@@ -1,0 +1,8 @@
+#!/bin/sh
+# The output was called "Surround Player" before; without this there would be two.
+rm -rf "/Library/Audio/Plug-Ins/HAL/SurroundPlayer.driver"
+pkgutil --forget local.surroundplayer.driver >/dev/null 2>&1 || true
+
+# Restarts the part of macOS that looks for outputs, so the Mac doesn't have to restart.
+# All sound stops for a moment.
+killall coreaudiod || true

@@ -1,0 +1,119 @@
+# How Ember is built
+
+## Five parts
+
+Each part only knows the ones below it. `Package.swift` enforces this.
+
+```mermaid
+flowchart TD
+    App[Ember<br>window and player] --> AppleMusic
+    App --> MacAudio
+    MacAudio --> SurroundEngine
+    SurroundEngine --> SurroundCore
+    AppleMusic --> SurroundCore
+```
+
+**SurroundCore** holds rules and nothing else. It only uses Foundation, so all of it can be tested
+without a device.
+
+| File | |
+| --- | --- |
+| `Speaker` | Speaker positions, and layouts such as stereo and 5.1 |
+| `MixMatrix` | Where a channel goes when its speaker doesn't exist |
+| `OutputDevice` | A device, and the ways it can play |
+| `OutputPreferences` | What the listener chose, per device |
+| `SteadySign` | A yes or no that ignores short changes |
+| `BorrowedOutput` | Remembers the Mac's real output while the silent one stands in for it |
+| `Music` | A song, and the place in it |
+| `SpeakerMeter` | How loud each speaker is, and which ones a song doesn't use |
+
+**SurroundEngine** works on samples. Everything here is a `SoundSource`, or plays one.
+
+| File | |
+| --- | --- |
+| `SoundSource` | Anything that makes sound |
+| `LiveBuffer` | Music arrives by one clock and leaves by another; this evens it out |
+| `SurroundSpreader` | Simulated surround for stereo songs |
+| `Mixer` | Channels to speakers, turning speakers off, Boost, and a limiter |
+| `SpeakerTest` | The test sound |
+| `ChannelStorage` | Memory for samples |
+
+**MacAudio** is all of the app's Core Audio.
+
+| File | |
+| --- | --- |
+| `DeviceList` | The connected outputs |
+| `AppCapture`, `AudioApp` | Listens to another app |
+| `SilentOutputRoute` | Borrows the Mac's output, and gives it back |
+| `SpeakerOutput`, `AudioGraph` | Plays on a device: in 3D, on two speakers, or on many |
+| `CoreAudio/` | Small helpers for Core Audio's C functions |
+
+**AppleMusic** sends Apple events to the Music app (`MusicRemote`, `AppleEvent`), hears when the song
+changes (`MusicTrackObserver`), and reads its Dolby Atmos setting (`MusicSettings`).
+
+**Ember** is the app.
+
+| Folder | |
+| --- | --- |
+| `Player/` | `Player` connects everything. `OutputPicker` knows where to play, `MusicFollower` what is playing, `PlayerStatus` what to say about it |
+| `Views/` | One file for each part of the window |
+| `Design/` | Colors, text styles and icons |
+| `Demo/` | A made-up Mac and Music app, for tests and pictures. Not in the finished app |
+
+## What happens when Music plays
+
+`MusicFollower` asks Music twice a second what it is doing, and `Player.followMusic` acts on it:
+
+1. `Player` asks `SurroundRoute` for the silent output. Without one, it goes on in stereo.
+2. `MusicApp.listen` starts the capture. The first time, macOS asks for permission here.
+3. Only when that worked does it become the Mac's output. So the Mac is never silent while a
+   question is on the screen.
+4. The sound goes through `SurroundSpreader` and `Mixer` to the chosen device.
+
+When Music has been paused for five seconds, everything is given back, so other apps are heard again.
+
+When another app plays for a second (`SoundDevices.isOtherAppPlaying`), `Player` makes way: it gives the
+output back and goes on in stereo. Three quiet seconds later, real surround returns. `SteadySign` keeps
+alert sounds from switching anything.
+
+The Play button does steps 1 to 4 first and then tells Music to play, so Music isn't heard by itself
+for a moment. The Pause button only pauses Music.
+
+## Services
+
+`Player` never touches the Mac or Music directly. It uses a few small protocols in
+[`Services.swift`](../Sources/Ember/Player/Services.swift). `LiveServices.swift` connects
+them to the real thing, and `DemoServices.swift` to a made-up one. That is how the tests can unplug
+your headphones.
+
+## Threads
+
+- The app runs on the main thread.
+- Audio threads call `render` and `write` in SurroundEngine. That code must never wait or ask for
+  memory, or the sound crackles. It shares values with the main thread through atomics.
+- Questions to Music run in the background, because Music can take a while to answer.
+
+## Rules worth keeping
+
+- **Be honest.** Spread stereo is "Simulated", never "surround".
+- **Never surprise the ears.** Headphones that disconnect pause the music. Boost is held back when a
+  loud speaker comes on.
+- **Always give the Mac's output back,** also after a crash.
+
+## Where to change what
+
+| To… | Look at |
+| --- | --- |
+| Change a color or text style | `Design/Theme.swift` |
+| Move a speaker in the window | `place` in `Views/SpeakerRing.swift` |
+| Change how stereo is spread | `SurroundSpreader.swift` |
+| Support another speaker layout | `Speaker.swift`, `MixMatrix.swift` |
+| Listen to another app | `AudioApp`, and a new `MusicApp` in `LiveServices.swift` |
+
+## Pictures of the window
+
+This draws every state of the window into a folder:
+
+```bash
+swift run Ember --pictures pictures
+```
