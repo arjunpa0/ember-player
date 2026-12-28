@@ -6,7 +6,7 @@ Each part only knows the ones below it. `Package.swift` enforces this.
 
 ```mermaid
 flowchart TD
-    App[Ember<br>window and player] --> AppleMusic
+    App[Ember<br>menu bar and player] --> AppleMusic
     App --> MacAudio
     MacAudio --> SurroundEngine
     SurroundEngine --> SurroundCore
@@ -51,12 +51,12 @@ without a device.
 **AppleMusic** sends Apple events to the Music app (`MusicRemote`, `AppleEvent`), hears when the song
 changes (`MusicTrackObserver`), and reads its Dolby Atmos setting (`MusicSettings`).
 
-**Ember** is the app.
+**Ember** is the app. It has no window: `MenuBarItem` shows the player below its icon in the menu bar.
 
 | Folder | |
 | --- | --- |
 | `Player/` | `Player` connects everything. `OutputPicker` knows where to play, `MusicFollower` what is playing, `PlayerStatus` what to say about it |
-| `Views/` | One file for each part of the window |
+| `Views/` | One file for each part of the player |
 | `Design/` | Colors, text styles and icons |
 | `Demo/` | A made-up Mac and Music app, for tests and pictures. Not in the finished app |
 
@@ -105,14 +105,14 @@ your headphones.
 | To… | Look at |
 | --- | --- |
 | Change a color or text style | `Design/Theme.swift` |
-| Move a speaker in the window | `place` in `Views/SpeakerRing.swift` |
+| Move a speaker in the player | `place` in `Views/SpeakerRing.swift` |
 | Change how stereo is spread | `SurroundSpreader.swift` |
 | Support another speaker layout | `Speaker.swift`, `MixMatrix.swift` |
 | Listen to another app | `AudioApp`, and a new `MusicApp` in `LiveServices.swift` |
 
-## Pictures of the window
+## Pictures of the player
 
-This draws every state of the window into a folder:
+This draws every state of the player into a folder:
 
 ```bash
 swift run Ember --pictures pictures

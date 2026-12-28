@@ -13,18 +13,6 @@ extension Speaker {
         case .rearRight: "Rear right"
         }
     }
-
-    /// For the small sign under each speaker.
-    var shortName: String {
-        switch self {
-        case .subwoofer: "Sub"
-        case .surroundLeft: "Surr L"
-        case .surroundRight: "Surr R"
-        case .rearLeft: "Rear L"
-        case .rearRight: "Rear R"
-        case .left, .right, .center: name
-        }
-    }
 }
 
 extension SpeakerLayout {

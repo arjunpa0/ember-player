@@ -70,7 +70,7 @@ struct SeekBar: View {
 
     private var handle: some View {
         RoundedRectangle(cornerRadius: 2).fill(Color.ink)
-            .overlay { RoundedRectangle(cornerRadius: 2).inset(by: 1).strokeBorder(.white, lineWidth: 2) }
+            .overlay { RoundedRectangle(cornerRadius: 2).inset(by: 1).strokeBorder(Color.card, lineWidth: 2) }
             .frame(width: Self.handle.width, height: Self.handle.height)
     }
 

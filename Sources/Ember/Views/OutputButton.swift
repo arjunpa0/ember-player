@@ -20,7 +20,7 @@ struct OutputButton: View {
                     Text(output?.device.name ?? "No output").truncationMode(.middle)
                     if let output { Text(" • \(output.mode.name)").layoutPriority(1) }
                 }
-                .font(.system(size: 10, weight: .semibold)).tracking(1.2).lineLimit(1)
+                .font(.system(size: 12, weight: .medium)).lineLimit(1)
             }
             .padding(.horizontal, 9)
             .frame(height: 36)
@@ -53,14 +53,19 @@ struct SoundSettings: View {
 
             if let output = outputs.output, output.device.channelCount > 1 { deviceSettings(output) }
             surroundSettings
-            TextButton(player.activity == .testingSpeakers ? "Stop Test" : "Test Speakers") {
-                if player.activity == .testingSpeakers {
-                    player.stopTest()
-                } else {
-                    player.testSpeakers(outputs.output?.mode.mixLayout.testOrder ?? [])
+            LoginSwitch()
+            HStack {
+                TextButton(player.activity == .testingSpeakers ? "Stop Test" : "Test Speakers") {
+                    if player.activity == .testingSpeakers {
+                        player.stopTest()
+                    } else {
+                        player.testSpeakers(outputs.output?.mode.mixLayout.testOrder ?? [])
+                    }
                 }
+                .disabled(outputs.output == nil)
+                Spacer()
+                TextButton("Quit Ember") { NSApp.terminate(nil) }
             }
-            .disabled(outputs.output == nil)
         }
         .foregroundStyle(Color.ink)
         .tint(.accent)
@@ -100,6 +105,18 @@ struct SoundSettings: View {
     }
 
     private func heading(_ text: String) -> some View { Text(text).signText().foregroundStyle(Color.softInk) }
+}
+
+private struct LoginSwitch: View {
+    @State private var isOn = LoginItem.isOn
+    @State private var problem: String?
+
+    var body: some View {
+        SwitchRow("Open at login", problem, isOn: Binding(get: { isOn }, set: {
+            problem = LoginItem.set($0)
+            isOn = LoginItem.isOn
+        }))
+    }
 }
 
 private struct SwitchRow: View {

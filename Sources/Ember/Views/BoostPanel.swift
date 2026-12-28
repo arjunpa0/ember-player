@@ -7,7 +7,7 @@ struct BoostPanel: View {
     var body: some View {
         VStack(spacing: 6) {
             HStack {
-                Text("BOOST").foregroundStyle(Color.ink)
+                Text("Boost").foregroundStyle(Color.ink)
                 Spacer()
                 Text(value).foregroundStyle(player.boost > 0 ? Color.boost : .softInk).monospacedDigit()
             }
@@ -88,7 +88,7 @@ private struct Fader: View {
     }
 
     private var handle: some View {
-        RoundedRectangle(cornerRadius: 2).fill(.white).strokeBorder(isFocused ? Color.accentEdge : .ink)
+        RoundedRectangle(cornerRadius: 2).fill(Color.card).strokeBorder(isFocused ? Color.accentEdge : .ink)
             .overlay { Rectangle().fill(Color.ink).frame(width: 1, height: 12) }
             .frame(width: Self.handle.width, height: Self.handle.height)
             .shadow(color: .black.opacity(0.05), radius: 1, y: 1)

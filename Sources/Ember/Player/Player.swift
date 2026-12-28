@@ -34,22 +34,34 @@ final class Player {
     private(set) var hearsMusic = false
     /// The music has sound of its own for more than left and right.
     private(set) var isRealSurround = false
+    /// Whether that is certain yet. The surround channels may arrive a moment after left and right.
+    private(set) var isSoundKnown = false
+    /// The last song that was heard is only stereo. Kept during a pause.
+    private var isSongStereo = false { didSet { if isSongStereo != oldValue { solo = nil; applyMutes() } } }
+    /// How long nothing but left and right was heard, in updates.
+    private var updatesInStereo = 0
 
     private(set) var meter = SpeakerMeter()
     private(set) var testedSpeaker: Speaker?
-    /// Speakers the listener turned off. A speaker test still plays on them.
-    private(set) var mutedSpeakers: Set<Speaker> = [] {
-        didSet {
-            if activity == .playing { playback?.mute(mutedSpeakers) }
-            spreader?.clearsSurrounds = areSurroundsAlone
-        }
-    }
+    /// Speakers the listener turned off. Stereo songs have a choice of their own, so that they are
+    /// heard after a surround song that only played from the surround speakers.
+    private var mutedInSurround: Set<Speaker> { didSet { settings.mutedInSurround = mutedInSurround; applyMutes() } }
+    private var mutedInStereo: Set<Speaker> { didSet { settings.mutedInStereo = mutedInStereo; applyMutes() } }
+    /// The speaker that plays alone, and what was off before that.
+    private var solo: (speaker: Speaker, mutedBefore: Set<Speaker>)?
 
     /// Extra loudness in decibels, for when only quiet speakers are on.
     static let boostRange = 0.0...24.0
-    var boost = 0.0 { didSet { if activity == .playing { playback?.boost(by: boostFactor) } } }
+    var boost: Double {
+        didSet {
+            settings.boost = boost
+            if activity == .playing { playback?.boost(by: boostFactor) }
+        }
+    }
     /// Less than `boost` when that would be much louder than the song itself.
     private(set) var appliedBoost = 0.0
+
+    var isCompact: Bool { didSet { settings.isCompact = isCompact } }
 
     let services: Services
     private let settings: Settings
@@ -83,6 +95,10 @@ final class Player {
         wantsRealSurround = settings.wantsRealSurround
         spreadsStereo = settings.spreadsStereo
         tracksHead = settings.tracksHead
+        boost = min(max(settings.boost, Self.boostRange.lowerBound), Self.boostRange.upperBound)
+        mutedInSurround = settings.mutedInSurround
+        mutedInStereo = settings.mutedInStereo
+        isCompact = settings.isCompact
 
         outputs.onChange = { [weak self] in self?.restartOutput() }
         outputs.onHeadphonesLost = { [weak self] in self?.pauseBecauseLost($0) }
@@ -245,6 +261,8 @@ final class Player {
         hearsNothing = false
         hearsMusic = false
         isRealSurround = false
+        isSoundKnown = false
+        updatesInStereo = 0
     }
 
     /// Once a second: does the stream still work, and does it still fit?
@@ -286,14 +304,17 @@ final class Player {
         didSet {
             settings.spreadsStereo = spreadsStereo
             spreader?.isEnabled = spreadsStereo
+            applyMutes()
         }
     }
 
     /// The output has speakers to spread to.
     var canSpread: Bool { outputs.output?.mode.mixLayout.hasSurrounds ?? false }
-    /// The speakers that are on get nothing, because the song is only stereo.
+    /// The song is only stereo, and nothing spreads it: left and right are all there is.
+    var isPlainStereo: Bool { isSongStereo && !(canSpread && spreadsStereo) }
+    /// Left and right are off, and a stereo song has nothing else.
     var needsSpreading: Bool {
-        activity == .playing && hearsMusic && isMusicPlaying && canSpread && !spreadsStereo && !isRealSurround
+        activity == .playing && hearsMusic && isMusicPlaying && canSpread && isPlainStereo
             && mutedSpeakers.isSuperset(of: [.left, .right])
     }
     /// What is heard now is simulated.
@@ -311,10 +332,68 @@ final class Player {
 
     // MARK: Speakers
 
-    func toggle(_ speaker: Speaker) { mutedSpeakers.formSymmetricDifference([speaker]) }
-    func turnOnAllSpeakers() { mutedSpeakers = [] }
+    /// The speakers to show: all that the output has, or only left and right for a stereo song.
+    var speakers: [Speaker] {
+        let all = outputs.output?.mode.mixLayout.speakers ?? []
+        return isPlainStereo && activity != .testingSpeakers ? all.filter { $0 == .left || $0 == .right } : all
+    }
 
-    private var areSurroundsAlone: Bool { mutedSpeakers.isSuperset(of: [.left, .right, .center]) }
+    /// The speakers that are off now. A speaker test still plays on them.
+    var mutedSpeakers: Set<Speaker> { isPlainStereo ? mutedInStereo : mutedInSurround }
+
+    func toggle(_ speaker: Speaker) {
+        if isPlainStereo { mutedInStereo.formSymmetricDifference([speaker]) } else { mutedInSurround.formSymmetricDifference([speaker]) }
+    }
+    func turnOnAllSpeakers() { solo = nil; mute([]) }
+
+    /// Plays one speaker alone. The second time, everything is as it was before.
+    func solo(_ speaker: Speaker) {
+        if isAlone(speaker) {
+            let before = solo?.speaker == speaker ? solo?.mutedBefore : nil
+            solo = nil
+            mute(before ?? [])
+        } else {
+            // From one speaker alone to the next, the way back stays the same.
+            let before = solo.flatMap { isAlone($0.speaker) ? $0.mutedBefore : nil }
+            solo = (speaker, before ?? mutedSpeakers)
+            mute(Set(speakers).subtracting([speaker]))
+        }
+    }
+
+    private func isAlone(_ speaker: Speaker) -> Bool {
+        speakers.allSatisfy { mutedSpeakers.contains($0) == ($0 != speaker) }
+    }
+
+    /// Ways to listen, for those who don't want to think in speakers.
+    enum Listening: String, CaseIterable {
+        case all = "All", voices = "Voices", echoes = "Echoes"
+
+        func includes(_ speaker: Speaker) -> Bool {
+            switch self {
+            case .all: true
+            case .voices: speaker == .center
+            case .echoes: [.surroundLeft, .surroundRight, .rearLeft, .rearRight].contains(speaker)
+            }
+        }
+    }
+
+    /// Voices and echoes have speakers of their own.
+    var canChooseListening: Bool { Listening.allCases.allSatisfy { speakers.contains(where: $0.includes) } }
+
+    /// `nil` when the listener made a choice of their own.
+    var listening: Listening? {
+        get { Listening.allCases.first { way in speakers.allSatisfy { way.includes($0) != mutedSpeakers.contains($0) } } }
+        set { if let newValue { solo = nil; mute(Set(speakers.filter { !newValue.includes($0) })) } }
+    }
+
+    private func mute(_ speakers: Set<Speaker>) { if isPlainStereo { mutedInStereo = speakers } else { mutedInSurround = speakers } }
+
+    private func applyMutes() {
+        if activity == .playing { playback?.mute(mutedSpeakers) }
+        spreader?.clearsSurrounds = areSurroundsAlone
+    }
+
+    private var areSurroundsAlone: Bool { mutedInSurround.isSuperset(of: [.left, .right, .center]) }
     private var boostFactor: Float { Float(pow(10, boost / 20)) }
 
     /// Tests one speaker, or all of them in turn. The music waits and then carries on.
@@ -416,11 +495,29 @@ final class Player {
             return
         }
         meter.noteSound(on: playback.takeSounding(), of: speakers)
-        // The spreader notices sooner that the next song is stereo.
-        isRealSurround = stream?.buffer.isSurroundHeard == true && spreader?.hasOwnSurround != false
         hearsMusic = stream?.buffer.hasHeardSound ?? false
+        noteKindOfSong()
         let applied = (20 * log10(Double(playback.appliedBoost))).rounded()
         if applied != appliedBoost { appliedBoost = applied }
         if updates % SpeakerMeter.updatesPerSecond == 0 { checkStream() }
+    }
+
+    /// Surround counts at once. Stereo has to last a moment, or a surround song that begins with
+    /// left and right would switch the speakers back and forth.
+    private func noteKindOfSong() {
+        guard let stream, hearsMusic else { return }
+        // The spreader notices sooner that the next song is stereo.
+        if stream.buffer.isSurroundHeard, spreader?.hasOwnSurround != false {
+            updatesInStereo = 0
+            isRealSurround = true
+            isSongStereo = false
+            isSoundKnown = true
+        } else if isMusicPlaying {
+            updatesInStereo += 1
+            guard !stream.isSurround || updatesInStereo > SpeakerMeter.updatesPerSecond / 2 else { return }
+            isRealSurround = false
+            isSongStereo = true
+            isSoundKnown = true
+        }
     }
 }

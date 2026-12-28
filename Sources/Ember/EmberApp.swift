@@ -10,49 +10,72 @@ enum Main {
     }
 }
 
+/// Ember lives in the menu bar, without a window or a place in the Dock. See `MenuBarItem`.
 struct EmberApp: App {
-    @State private var player: Player
-
-    init() {
-        #if DEBUG
-        if CommandLine.arguments.contains("--demo") {
-            player = .demo(.someOff)
-            return
-        }
-        #endif
-        player = Player(.live())
-        player.start()
-    }
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
-        Window("Ember", id: "player") {
-            PlayerView(player: player)
-                .modifier(FillsTitleBar())
-                .onAppear { NSApp.appearance = NSAppearance(named: .aqua) }
-                .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in player.stop() }
-        }
-        .windowStyle(.hiddenTitleBar)
-        .windowResizability(.contentSize)
-        .commands {
-            CommandMenu("Playback") {
-                Button(player.isMusicPlaying ? "Pause" : "Play") { player.playOrPause() }.keyboardShortcut(.space, modifiers: [])
-                Button("Next Song") { Task { await player.music.send(.nextTrack) } }.keyboardShortcut(.rightArrow)
-                Button("Previous Song") { Task { await player.music.send(.previousTrack) } }.keyboardShortcut(.leftArrow)
-                Divider()
-                Button("Forward 10 Seconds") { player.music.skip(by: 10) }.keyboardShortcut(.rightArrow, modifiers: [])
-                Button("Back 10 Seconds") { player.music.skip(by: -10) }.keyboardShortcut(.leftArrow, modifiers: [])
-                Divider()
-                Button("Show Music App") { player.showMusicApp() }.keyboardShortcut("m", modifiers: [.command, .shift])
+        // An app needs a scene, and the shortcuts below need one to belong to. This one never opens.
+        SwiftUI.Settings { EmptyView() }
+            .commands {
+                CommandGroup(replacing: .appSettings) {}
+                PlaybackCommands(player: delegate.player)
             }
-        }
     }
 }
 
-/// The design runs up to the top edge, behind the window's buttons. (Ignoring the safe area would
-/// do that too, but leaves the window too tall by the height of its title bar.)
-private struct FillsTitleBar: ViewModifier {
-    /// Asked once. Measuring it in the window would change the layout that is being measured.
-    private static let titleBarHeight = NSWindow.frameRect(forContentRect: .zero, styleMask: .titled).height
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let player: Player
+    private let isDemo: Bool
+    private var menuBarItem: MenuBarItem?
 
-    func body(content: Content) -> some View { content.padding(.top, -Self.titleBarHeight) }
+    override init() {
+        #if DEBUG
+        isDemo = CommandLine.arguments.contains("--demo")
+        player = isDemo ? .demo(.someOff) : Player(.live())
+        #else
+        isDemo = false
+        player = Player(.live())
+        #endif
+        super.init()
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // The finished app says so in its Info.plist too; this is for `swift run`.
+        NSApp.setActivationPolicy(.accessory)
+        if !isDemo { player.start() }
+        let item = MenuBarItem(player: player)
+        menuBarItem = item
+        // Shows where Ember is. The icon needs a moment to find its place in the menu bar.
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            item.open()
+        }
+    }
+
+    /// Opened again, from the Applications folder for example.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        menuBarItem?.open()
+        return false
+    }
+
+    func applicationWillTerminate(_ notification: Notification) { player.stop() }
+}
+
+/// The keyboard shortcuts, while the player is open.
+private struct PlaybackCommands: Commands {
+    let player: Player
+
+    var body: some Commands {
+        CommandMenu("Playback") {
+            Button(player.isMusicPlaying ? "Pause" : "Play") { player.playOrPause() }.keyboardShortcut(.space, modifiers: [])
+            Button("Next Song") { Task { await player.music.send(.nextTrack) } }.keyboardShortcut(.rightArrow)
+            Button("Previous Song") { Task { await player.music.send(.previousTrack) } }.keyboardShortcut(.leftArrow)
+            Divider()
+            Button("Forward 10 Seconds") { player.music.skip(by: 10) }.keyboardShortcut(.rightArrow, modifiers: [])
+            Button("Back 10 Seconds") { player.music.skip(by: -10) }.keyboardShortcut(.leftArrow, modifiers: [])
+            Divider()
+            Button("Show Music App") { player.showMusicApp() }.keyboardShortcut("m", modifiers: [.command, .shift])
+        }
+    }
 }

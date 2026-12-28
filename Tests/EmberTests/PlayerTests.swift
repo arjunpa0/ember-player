@@ -121,6 +121,86 @@ import Testing
         #expect(makePlayer().outputs.output?.device == .demoMac)
     }
 
+    @Test func `a stereo song plays from left and right, whatever was off for surround`() async throws {
+        let player = try await playing()
+        player.spreadsStereo = false
+        for speaker in [Speaker.left, .right, .center, .subwoofer] { player.toggle(speaker) }
+        #expect(player.speakers.count == 6 && player.mutedSpeakers.count == 4)
+
+        // Another app makes the song stereo, like a song without surround.
+        demo.devices.isOtherAppPlaying = true
+        try await until { player.soundKind == .stereo }
+        #expect(player.speakers == [.left, .right] && demo.devices.playback?.muted == [])
+        player.toggle(.left)
+        #expect(demo.devices.playback?.muted == [.left])
+
+        demo.devices.isOtherAppPlaying = false
+        try await until { player.soundKind == .realSurround }
+        #expect(player.speakers.count == 6 && demo.devices.playback?.muted == [.left, .right, .center, .subwoofer])
+    }
+
+    @Test func `a song without surround channels becomes stereo after a moment, and stays so in a pause`() async throws {
+        demo.music.sendsSurround = false
+        let player = makePlayer()
+        player.spreadsStereo = false
+        player.start()
+        try await until { player.activity == .playing && player.hearsMusic }
+        #expect(player.soundKind == nil && player.speakers.count == 6)
+        try await until { player.soundKind == .stereo }
+        #expect(player.speakers == [.left, .right])
+        player.playOrPause()
+        try await until { player.activity == .stopped }
+        #expect(player.speakers == [.left, .right])
+        player.spreadsStereo = true
+        #expect(player.speakers.count == 6)
+    }
+
+    @Test func `one speaker alone, and then everything as it was`() async throws {
+        let player = try await playing()
+        player.toggle(.subwoofer)
+        player.solo(.center)
+        #expect(player.mutedSpeakers == [.left, .right, .subwoofer, .surroundLeft, .surroundRight])
+        player.solo(.left)
+        #expect(player.mutedSpeakers == [.right, .center, .subwoofer, .surroundLeft, .surroundRight])
+        player.solo(.left)
+        #expect(player.mutedSpeakers == [.subwoofer])
+        // Already alone, without a choice before it: everything comes back.
+        player.turnOnAllSpeakers()
+        for speaker in player.speakers where speaker != .right { player.toggle(speaker) }
+        player.solo(.right)
+        #expect(player.mutedSpeakers.isEmpty)
+    }
+
+    @Test func `voices and echoes choose their speakers`() async throws {
+        let player = try await playing()
+        #expect(player.canChooseListening && player.listening == .all)
+        player.listening = .voices
+        #expect(demo.devices.playback?.muted == [.left, .right, .subwoofer, .surroundLeft, .surroundRight])
+        player.listening = .echoes
+        #expect(player.mutedSpeakers == [.left, .right, .center, .subwoofer] && player.listening == .echoes)
+        player.toggle(.left)
+        #expect(player.listening == nil)
+    }
+
+    @Test func `boost, speakers and size are remembered`() async throws {
+        let player = try await playing()
+        player.boost = 7
+        player.toggle(.center)
+        player.isCompact = true
+        let next = makePlayer()
+        #expect(next.boost == 7 && next.mutedSpeakers == [.center] && next.isCompact)
+    }
+
+    @Test func `it says why a song is only stereo`() async throws {
+        demo.music.sendsSurround = false
+        let player = try await playing()
+        #expect(player.stereoReason == nil)
+        player.spreadsStereo = false
+        #expect(player.stereoReason?.contains("Dolby Atmos") == true)
+        player.wantsRealSurround = false
+        #expect(player.stereoReason?.contains("is off") == true)
+    }
+
     @Test func `stereo is never called surround`() async throws {
         demo.music.sendsSurround = false
         let player = try await playing()
@@ -208,6 +288,16 @@ import Testing
         try await until { demo.log.contains("seek(to: 0.0)") }
         await player.music.update()
         #expect(player.music.progress?.position == 0)
+    }
+
+    @Test func `the menu bar has room for every tag`() {
+        let plain = MenuBarIcon.image(for: nil)
+        #expect(plain.size.width == 18 && plain.isTemplate)
+        for kind in [Player.SoundKind.realSurround, .simulatedSurround, .stereo] {
+            let image = MenuBarIcon.image(for: kind)
+            #expect(image.size.width > 30 && image.size.width < 86 && image.size.height == 18 && image.isTemplate)
+            #expect(image.accessibilityDescription == "Ember, \(kind.label)")
+        }
     }
 
     @Test func `every icon of the design is there`() {

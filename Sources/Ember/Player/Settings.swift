@@ -24,6 +24,28 @@ struct Settings {
         nonmutating set { store.set(newValue, forKey: "spreadsStereo") }
     }
 
+    var boost: Double {
+        get { store.double(forKey: "boost") }
+        nonmutating set { store.set(newValue, forKey: "boost") }
+    }
+
+    /// The speakers that are off, for surround songs and for stereo songs.
+    var mutedInSurround: Set<Speaker> {
+        get { speakers("mutedInSurround") }
+        nonmutating set { store.set(newValue.map(\.rawValue), forKey: "mutedInSurround") }
+    }
+    var mutedInStereo: Set<Speaker> {
+        get { speakers("mutedInStereo") }
+        nonmutating set { store.set(newValue.map(\.rawValue), forKey: "mutedInStereo") }
+    }
+    private func speakers(_ key: String) -> Set<Speaker> { Set((store.stringArray(forKey: key) ?? []).compactMap(Speaker.init)) }
+
+    /// Show only the song and its controls.
+    var isCompact: Bool {
+        get { store.bool(forKey: "isCompact") }
+        nonmutating set { store.set(newValue, forKey: "isCompact") }
+    }
+
     var tracksHead: Bool {
         get { store.bool(forKey: "tracksHead") }
         nonmutating set { store.set(newValue, forKey: "tracksHead") }

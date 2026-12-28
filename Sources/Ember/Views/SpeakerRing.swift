@@ -1,39 +1,43 @@
 import SurroundCore
 import SwiftUI
 
-/// The speakers around the record, seen from above. Click one to turn it off or on.
+/// The speakers around the record, seen from above. Click one to turn it off or on, twice to hear it
+/// alone.
 struct SpeakerRing: View {
     let player: Player
     private static let size: CGFloat = 332
 
     var body: some View {
-        let speakers = player.outputs.output?.mode.mixLayout.speakers ?? []
+        let speakers = player.speakers
         VStack(spacing: 24) {
             ZStack {
                 Color.clear.plate(.ring.opacity(0.5), edge: .line, radius: 12).padding(8)
                 RoundedRectangle(cornerRadius: 12).strokeBorder(Color.line, style: StrokeStyle(lineWidth: 1, dash: [3, 2])).padding(28)
                 Record(artwork: player.music.artwork, showMusicApp: player.showMusicApp)
                 ForEach(speakers, id: \.self) { speaker in
-                    SpeakerButton(speaker: speaker, state: state(of: speaker), level: player.meter.levels[speaker] ?? 0) {
+                    let name = speaker.name
+                    SpeakerButton(speaker: speaker, name: name, state: state(of: speaker), level: player.meter.levels[speaker] ?? 0) {
+                        // The first click counts at once, so that nobody has to wait for a second one.
                         player.toggle(speaker)
+                        if NSApp.currentEvent?.clickCount == 2 { player.solo(speaker) }
                     }
-                    .contextMenu { Button("Test \(speaker.name)") { player.testSpeakers([speaker]) } }
+                    .contextMenu {
+                        Button("Hear Only \(name)") { player.solo(speaker) }
+                        Button("Test \(name)") { player.testSpeakers([speaker]) }
+                    }
                     .position(speaker.place)
+                    .transition(.opacity)
                 }
             }
             .frame(width: Self.size, height: Self.size)
+            .animation(.easeOut(duration: 0.25), value: speakers)
 
-            if player.activity == .testingSpeakers {
-                TextButton("Stop Test") { player.stopTest() }
-            } else {
-                TextButton("All Speakers On") { player.turnOnAllSpeakers() }
-                    .disabled(player.mutedSpeakers.isDisjoint(with: speakers))
-            }
+            ListeningRow(player: player)
         }
         .padding(.top, 24).padding(.bottom, 16)
         .frame(maxWidth: .infinity)
-        // The empty space moves the window, as its title bar is hidden.
-        .background { Color.panel.gesture(WindowDragGesture()).allowsWindowActivationEvents() }
+        .background(Color.panel)
+        .overlay(alignment: .topTrailing) { SizeButton(player: player).padding(8) }
     }
 
     private func state(of speaker: Speaker) -> SpeakerButton.State {
@@ -51,6 +55,7 @@ private struct SpeakerButton: View {
     }
 
     let speaker: Speaker
+    let name: String
     let state: State
     let level: Double
     let action: () -> Void
@@ -65,24 +70,24 @@ private struct SpeakerButton: View {
                            edge: state == .on ? .accentEdge : state == .off ? .line : .brownLine,
                            radius: 12, dash: state == .unused ? [3, 2] : [])
                     .background { Glow(level: state == .on ? level : 0) }
-                Text(speaker.shortName).signText()
+                Text(name == "Subwoofer" ? "Sub" : name).signText()
                     .foregroundStyle(state == .on ? Color.ink : state == .off ? .softInk : .brownInk)
                     .padding(.horizontal, 7).padding(.vertical, 3)
-                    .plate(.white, edge: .line, radius: 2)
+                    .plate(.card, edge: .line, radius: 2)
                     .fixedSize()
             }
         }
         .buttonStyle(PressableStyle())
         .help(help)
-        .accessibilityLabel(speaker.name)
+        .accessibilityLabel(name)
         .accessibilityValue(state == .on ? "On" : state == .off ? "Off" : "On, no sound in this song")
     }
 
     private var help: String {
         switch state {
-        case .on: "\(speaker.name): click to turn off"
-        case .off: "\(speaker.name): click to turn on"
-        case .unused: "\(speaker.name): this song sends nothing to it right now, so turning it off changes nothing"
+        case .on: "\(name): click to turn off, double-click to hear it alone"
+        case .off: "\(name): click to turn on, double-click to hear it alone"
+        case .unused: "\(name): this song sends nothing to it right now, so turning it off changes nothing"
         }
     }
 }

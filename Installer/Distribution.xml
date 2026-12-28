@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the installer shows: the app, and the surround output, which can be left out. -->
+<installer-gui-script minSpecVersion="2">
+    <title>Ember</title>
+    <options customize="allow" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+    <domains enable_localSystem="true" enable_anywhere="false" enable_currentUserHome="false"/>
+    <volume-check><allowed-os-versions><os-version min="15.0"/></allowed-os-versions></volume-check>
+    <choices-outline>
+        <line choice="app"/>
+        <line choice="surround"/>
+    </choices-outline>
+    <choice id="app" title="Ember" description="The app, in your Applications folder." enabled="false" selected="true">
+        <pkg-ref id="local.ember.app"/>
+    </choice>
+    <choice id="surround" title="Surround output" description="Lets Ember play Dolby Atmos songs in real 5.1. Without it, they play in stereo. All sound stops for a moment while it is installed.">
+        <pkg-ref id="local.ember.driver"/>
+    </choice>
+    <pkg-ref id="local.ember.app">App.pkg</pkg-ref>
+    <pkg-ref id="local.ember.app"><must-close><app id="local.surroundplayer.app"/></must-close></pkg-ref>
+    <pkg-ref id="local.ember.driver">Surround.pkg</pkg-ref>
+</installer-gui-script>

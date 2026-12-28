@@ -11,12 +11,14 @@ Ember is a small Mac app that plays the Music app through a room of speakers you
 ## What it does
 
 - **Real 5.1 surround.** Songs with a Dolby Atmos mix arrive from Music as six separate channels.
-- **A speaker for every channel.** Click one to turn it off, and hear only the voices, or only the echoes. Each one glows as loudly as it plays.
+- **A speaker for every channel.** Click one to turn it off, or double-click it to hear it alone. Each one glows as loudly as it plays.
+- **Voices or Echoes** in one click: only the center, or only the surround speakers.
 - **3D sound on headphones.** The speakers are placed around your head, with head tracking if your headphones have it.
-- **Simulated surround for stereo songs.** They are spread over all speakers, and labelled "Simulated".
+- **Stereo songs stay stereo,** with only the left and right speakers. Or let Ember spread them over all speakers, labelled "Simulated".
 - **Boost** for quiet speakers, which holds itself back before it gets too loud.
 - **Connected to Music by itself.** Open the app, and whatever Music plays is heard through it.
-- **Music's controls in the window:** play, pause, skip, seek, and the song's picture.
+- **In the menu bar.** Click the record at the top of the screen to open the player, and anywhere else to close it. The tag beside it says what you hear: "5.1", "Stereo" or "Simulated". The arrow in the corner makes the player small. It can open by itself when you log in.
+- **Music's controls:** play, pause, skip, seek, and the song's picture.
 
 ## What it can't do
 
@@ -31,19 +33,17 @@ The label beside the song always tells you which kind of sound you hear. Click i
 
 You need a Mac with macOS 15 or later and the Music app.
 
-1. Download the `.dmg` file from the [latest release](https://github.com/arjunpa0/ember-player/releases/latest) and open it.
-2. Drag **Ember** onto **Applications**, and open it from there.
-3. macOS will say that it can't check the app, because it isn't registered with Apple. To open it anyway, go to
-   **System Settings › Privacy & Security**, scroll down, and click **Open Anyway** next to Ember.
+1. Download the `.pkg` file from the [latest release](https://github.com/arjunpa0/ember-player/releases/latest) and open it.
+2. macOS will say that it can't check the file, because it isn't registered with Apple. To open it anyway, go to
+   **System Settings › Privacy & Security**, scroll down, and click **Open Anyway**.
+3. Follow the steps. All sound on your Mac stops for a moment at the end.
+4. Open **Ember** from your Applications folder. It has no Dock icon: look for the small record in the menu bar.
+5. In Music, set **Settings › Playback › Dolby Atmos** to **Automatic**, for songs in real surround.
 
-### For real surround: a silent output
+### The surround output
 
-Music only sends 5.1 to an output with 5.1 speakers. The "Ember" output is a silent one that
-stands in for them. Without it everything still works, in stereo.
-
-1. Open **Surround Output (optional).pkg** from the download, and follow the steps. macOS asks for **Open Anyway**
-   here too. All sound on your Mac stops for a moment at the end.
-2. In Music, set **Settings › Playback › Dolby Atmos** to **Automatic**.
+Music only sends 5.1 to an output with 5.1 speakers. The installer adds a silent one, called "Ember", that
+stands in for them. To leave it out, click **Customize** in the installer; everything still works, in stereo.
 
 While music plays in real surround, that is your Mac's output, so other apps would be
 silent. When one starts to play, your own output comes back and the song goes on in stereo; surround returns
@@ -64,7 +64,7 @@ The app makes no network connections. After an update, macOS may ask again.
 
 ### Uninstall
 
-Quit Ember and move `Ember.app` to the Trash. If you installed the silent output, remove it too. This asks
+Quit Ember (right-click its icon in the menu bar) and move `Ember.app` to the Trash. Then remove the surround output. This asks
 for your password, and all sound stops for a moment at the end:
 
 ```bash
@@ -72,6 +72,9 @@ sudo rm -rf /Library/Audio/Plug-Ins/HAL/Ember.driver
 ```
 ```bash
 sudo pkgutil --forget local.ember.driver
+```
+```bash
+sudo pkgutil --forget local.ember.app
 ```
 ```bash
 sudo killall coreaudiod
@@ -98,7 +101,7 @@ The code is plain Swift without other packages, in five small parts:
 | [`SurroundEngine`](Sources/SurroundEngine) | Works on the sound: mixing, spreading, Boost |
 | [`MacAudio`](Sources/MacAudio) | Talks to the Mac's sound devices |
 | [`AppleMusic`](Sources/AppleMusic) | Talks to the Music app |
-| [`Ember`](Sources/Ember) | The app: the player and its window |
+| [`Ember`](Sources/Ember) | The app: the player and its place in the menu bar |
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how they fit together, and where to change what.
 
@@ -110,7 +113,7 @@ Run the tests. They need no speakers, no permissions and no Music app:
 ./test.sh
 ```
 
-Open the window on made-up music, without any sound:
+Open the player on made-up music, without any sound:
 
 ```bash
 swift run Ember --demo

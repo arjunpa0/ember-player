@@ -6,9 +6,10 @@
 <key>CFBundleIdentifier</key><string>local.surroundplayer.app</string>
 <key>CFBundleName</key><string>Ember</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.17</string>
-<key>CFBundleVersion</key><string>18</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>25</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
+<key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSAppleEventsUsageDescription</key><string>Ember shows the song that Music plays, with its picture, and lets you play, pause, skip and move within it from here.</string>
 <key>NSAudioCaptureUsageDescription</key><string>Ember listens to the Music app so it can play your Apple Music songs on the speakers or headphones you choose. Nothing is recorded or saved.</string>

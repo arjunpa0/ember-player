@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 [[ -d /Applications/Xcode.app/Contents/Developer ]] && export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-# For this Mac's processor. dmg.sh sets EVERY_MAC=1, for Apple silicon and Intel in one app.
+# For this Mac's processor. package.sh sets EVERY_MAC=1, for Apple silicon and Intel in one app.
 OPTIONS=(-c release)
 [[ -n "${EVERY_MAC:-}" ]] && OPTIONS+=(--arch arm64 --arch x86_64)
 swift build "${OPTIONS[@]}" --product Ember
@@ -12,7 +12,7 @@ APP="${1:-dist}/Ember.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp Bundle/Info.plist "$APP/Contents/"
-cp Bundle/AppIcon.icns "$APP/Contents/Resources/"
+cp Bundle/AppIcon.icns LICENSE "$APP/Contents/Resources/"
 cp "$BUILT/Ember" "$APP/Contents/MacOS/"
 cp -R "$BUILT/Ember_Ember.bundle" "$APP/Contents/Resources/"
 # Signed for this Mac only, which is enough to run it here.

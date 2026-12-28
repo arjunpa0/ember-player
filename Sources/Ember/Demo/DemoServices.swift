@@ -42,6 +42,7 @@ final class DemoDevices: SoundDevices {
     private(set) var playback: DemoPlayback?
     private var onChange: () -> Void = {}
 
+
     func connected() -> [OutputDevice] { list }
 
     func play(_ source: any SoundSource, on output: ResolvedOutput, muted: Set<Speaker>, tracksHead: Bool, boost: Float,

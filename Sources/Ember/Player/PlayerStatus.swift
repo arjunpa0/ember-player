@@ -13,6 +13,9 @@ extension Player {
             case .stereo: "Stereo"
             }
         }
+
+        /// For the menu bar, where there is little room.
+        var shortLabel: String { self == .realSurround ? "5.1" : label }
     }
 
     /// A message that asks for the listener's attention.
@@ -27,9 +30,9 @@ extension Player {
         }
     }
 
-    /// `nil` until music is heard.
+    /// `nil` until music is heard, and it is certain what it is.
     var soundKind: SoundKind? {
-        guard activity == .playing, hearsMusic else { return nil }
+        guard activity == .playing, hearsMusic, isSoundKnown else { return nil }
         return isRealSurround ? .realSurround : isSpreading ? .simulatedSurround : .stereo
     }
 
@@ -46,6 +49,15 @@ extension Player {
             let needs = wantsRealSurround && canGetRealSurround ? " Real surround needs a Dolby Atmos song." : ""
             return output.explanation(for: .stereo, called: "Stereo") + "." + needs
         }
+    }
+
+    /// Why only left and right are there, on an output that could play more.
+    var stereoReason: String? {
+        guard isPlainStereo, canSpread else { return nil }
+        if makesWay { return "In stereo while another app plays" }
+        if !canGetRealSurround { return "5.1 needs the surround output from Ember's installer" }
+        if !wantsRealSurround { return "Real surround is off in the output settings" }
+        return "Music sends this song without Dolby Atmos"
     }
 
     var title: String { music.track?.title ?? "Apple Music" }
@@ -73,10 +85,10 @@ extension Player {
             return Notice(text: "Another app is playing, so this song is in stereo for now. Surround returns when the other app stops.", isWarning: false)
         }
         if needsSpreading {
-            return Notice(text: "This song is only stereo, so the speakers that are on get no sound. Turn on Left and Right, or spread it over all speakers.",
+            return Notice(text: "This song is only stereo, and Left and Right are off. Turn them on, or spread the song over all speakers.",
                           remedy: .spreadStereo)
         }
-        if hearsMusic, !isRealSurround, wantsRealSurround, canGetRealSurround, services.music.forcesHeadphoneMix {
+        if hearsMusic, isSoundKnown, !isRealSurround, wantsRealSurround, canGetRealSurround, services.music.forcesHeadphoneMix {
             return Notice(text: "Music is sending a headphone mix. Set Music › Settings › Playback › Dolby Atmos to Automatic.")
         }
         return nil

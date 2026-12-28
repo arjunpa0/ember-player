@@ -1,51 +1,46 @@
 import SwiftUI
 
-/// The colors of the design. It has one look, so they are the same in light and dark mode.
+/// The colors of the design, each for light and for dark mode.
 extension Color {
-    static let paper = Color(hex: 0xFAF9F6)
-    static let panel = Color(hex: 0xF4F3F0)
-    static let ring = Color(hex: 0xEFEEEB)
-    static let line = Color(hex: 0xDBDAD7)
-    static let ink = Color(hex: 0x1B1C1A)
-    static let softInk = Color(hex: 0x5F5E5E)
-    static let brownInk = Color(hex: 0x5A4139)
-    static let brownLine = Color(hex: 0x8F7067)
-    static let off = Color(hex: 0xE3E2DF)
+    static let paper = Color(0xFAF9F6, dark: 0x1C1B1A)
+    static let panel = Color(0xF4F3F0, dark: 0x232221)
+    static let ring = Color(0xEFEEEB, dark: 0x2C2B29)
+    /// Small signs, buttons and handles that lie on top.
+    static let card = Color(0xFFFFFF, dark: 0x31302E)
+    static let line = Color(0xDBDAD7, dark: 0x454341)
+    static let ink = Color(0x1B1C1A, dark: 0xF1EFEB)
+    static let softInk = Color(0x5F5E5E, dark: 0xACA9A5)
+    static let brownInk = Color(0x5A4139, dark: 0xD8BCB2)
+    static let brownLine = Color(0x8F7067, dark: 0xA08278)
+    static let off = Color(0xE3E2DF, dark: 0x3A3937)
     /// The one accent: a speaker that is on, and the main button.
-    static let accent = Color(hex: 0xD34107)
+    static let accent = Color(0xD34107, dark: 0xD34107)
     /// The accent on the Boost slider, a little lighter.
-    static let boost = Color(hex: 0xE8501A)
-    static let accentEdge = Color(hex: 0xAA3000)
-    static let accentTint = Color(hex: 0xFFDBD0)
-    static let accentTintEdge = Color(hex: 0xE3BFB4)
+    static let boost = Color(0xE8501A, dark: 0xF26B38)
+    static let accentEdge = Color(0xAA3000, dark: 0xF0794A)
+    static let accentTint = Color(0xFFDBD0, dark: 0x7A3014)
+    static let accentTintEdge = Color(0xE3BFB4, dark: 0x8A4A33)
+    /// The record is black in any light.
+    static let vinyl = Color(0x1B1C1A, dark: 0x0E0E0D)
+    static let hub = Color(0xF4F3F0, dark: 0xE4E2DE)
 
-    private init(hex: UInt32) {
-        self.init(.sRGB, red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    private init(_ light: UInt32, dark: UInt32) {
+        self.init(nsColor: NSColor(name: nil) { appearance in
+            NSColor(hex: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light)
+        })
     }
 }
 
-extension Font {
-    /// SF Compact, the design's font for signs and the song. It comes with macOS, but not under a name
-    /// that apps can ask for, so it is read from its file. Without the file, the system's font steps in.
-    static func compact(_ size: CGFloat, medium: Bool = true) -> Font {
-        guard let style = medium ? compactMedium : compactRegular else { return .system(size: size, weight: medium ? .medium : .regular) }
-        return Font(CTFontCreateWithFontDescriptor(style, size, nil))
-    }
-
-    private static let compactMedium = compactStyle("Medium")
-    private static let compactRegular = compactStyle("Regular")
-
-    private static func compactStyle(_ name: String) -> CTFontDescriptor? {
-        let file = URL(filePath: "/System/Library/Fonts/SFCompact.ttf")
-        let styles = CTFontManagerCreateFontDescriptorsFromURL(file as CFURL) as? [CTFontDescriptor]
-        return styles?.first { (CTFontDescriptorCopyAttribute($0, kCTFontNameAttribute) as? String)?.hasSuffix("-" + name) == true }
+private extension NSColor {
+    convenience init(hex: UInt32) {
+        self.init(srgbRed: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255, alpha: 1)
     }
 }
 
 extension View {
-    /// Small capitals with wide spacing, as on the front of a machine.
-    func signText() -> some View { font(.compact(10)).tracking(1.2).textCase(.uppercase).lineLimit(1) }
-    func buttonText() -> some View { font(.system(size: 11, weight: .semibold)).tracking(1.1).lineLimit(1) }
+    /// All text is in the Mac's own font, with its own spacing.
+    func signText() -> some View { font(.system(size: 11, weight: .medium)).lineLimit(1) }
+    func buttonText() -> some View { font(.system(size: 12, weight: .medium)).lineLimit(1) }
 
     /// A filled shape with a thin edge, which nearly everything in the design is.
     func plate(_ fill: Color, edge: Color, radius: CGFloat, dash: [CGFloat] = []) -> some View {
@@ -83,7 +78,7 @@ struct TextButton: View {
             Text(title).buttonText().foregroundStyle(Color.ink)
                 .padding(.horizontal, 13)
                 .frame(height: 24)
-                .plate(.white, edge: .ink, radius: 4)
+                .plate(.card, edge: .ink, radius: 4)
         }
         .buttonStyle(PressableStyle())
     }
