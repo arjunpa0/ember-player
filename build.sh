@@ -3,8 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 [[ -d /Applications/Xcode.app/Contents/Developer ]] && export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-swift build -c release --product Ember
-BUILT="$(swift build -c release --show-bin-path)"
+# For this Mac's processor. dmg.sh sets EVERY_MAC=1, for Apple silicon and Intel in one app.
+OPTIONS=(-c release)
+[[ -n "${EVERY_MAC:-}" ]] && OPTIONS+=(--arch arm64 --arch x86_64)
+swift build "${OPTIONS[@]}" --product Ember
+BUILT="$(swift build "${OPTIONS[@]}" --show-bin-path)"
 APP="${1:-dist}/Ember.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"

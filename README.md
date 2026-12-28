@@ -26,36 +26,22 @@ The label beside the song always tells you which kind of sound you hear. Click i
 
 ## Install
 
-You need a Mac with macOS 15 or later, the Music app, and
-[Xcode 26](https://apps.apple.com/app/xcode/id497799835) or later to build it.
+You need a Mac with macOS 15 or later and the Music app.
 
-1. Download the project:
-   ```bash
-   git clone https://github.com/arjunpa0/ember-player.git
-   ```
-   ```bash
-   cd ember-player
-   ```
-2. Build the app, then open it:
-   ```bash
-   ./build.sh
-   ```
-   ```bash
-   open "dist/Ember.app"
-   ```
+1. Download the `.dmg` file from the [latest release](https://github.com/arjunpa0/ember-player/releases/latest) and open it.
+2. Drag **Ember** onto **Applications**, and open it from there.
+3. macOS will say that it can't check the app, because it isn't registered with Apple. To open it anyway, go to
+   **System Settings › Privacy & Security**, scroll down, and click **Open Anyway** next to Ember.
+
+If you would rather not do that, [build it yourself](#build-it-yourself).
 
 ### For real surround: a silent output
 
 Music only sends 5.1 to an output with 5.1 speakers. The "Ember" output is a silent one that
 stands in for them. Without it everything still works, in stereo.
 
-1. Build its installer, open it, and follow the steps. All sound on your Mac stops for a moment at the end.
-   ```bash
-   Driver/build.sh
-   ```
-   ```bash
-   open "dist/Ember Driver.pkg"
-   ```
+1. Open **Surround Output (optional).pkg** from the download, and follow the steps. macOS asks for **Open Anyway**
+   here too. All sound on your Mac stops for a moment at the end.
 2. In Music, set **Settings › Playback › Dolby Atmos** to **Automatic**.
 
 While music plays in real surround, that is your Mac's output, so other apps would be
@@ -74,6 +60,34 @@ macOS asks for these the first time you open the app and play music:
 | Control of Music | To show the song, and to play, pause, skip and seek. |
 
 The app makes no network connections. After you build it again, macOS may ask again.
+
+### Build it yourself
+
+You need [Xcode 26](https://apps.apple.com/app/xcode/id497799835) or later.
+
+1. Download the project:
+   ```bash
+   git clone https://github.com/arjunpa0/ember-player.git
+   ```
+   ```bash
+   cd ember-player
+   ```
+2. Build the app, then open it:
+   ```bash
+   ./build.sh
+   ```
+   ```bash
+   open "dist/Ember.app"
+   ```
+3. For real surround, build the silent output's installer, then open it:
+   ```bash
+   Driver/build.sh
+   ```
+   ```bash
+   open "dist/Ember Driver.pkg"
+   ```
+
+`./dmg.sh` makes the download itself, for Apple silicon and Intel.
 
 ### Uninstall
 
