@@ -36,8 +36,6 @@ You need a Mac with macOS 15 or later and the Music app.
 3. macOS will say that it can't check the app, because it isn't registered with Apple. To open it anyway, go to
    **System Settings › Privacy & Security**, scroll down, and click **Open Anyway** next to Ember.
 
-If you would rather not do that, [build it yourself](#build-it-yourself).
-
 ### For real surround: a silent output
 
 Music only sends 5.1 to an output with 5.1 speakers. The "Ember" output is a silent one that
@@ -62,35 +60,7 @@ macOS asks for these the first time you open the app and play music:
 | System audio recording | To hear the Music app. Nothing is recorded or saved. |
 | Control of Music | To show the song, and to play, pause, skip and seek. |
 
-The app makes no network connections. After you build it again, macOS may ask again.
-
-### Build it yourself
-
-You need [Xcode 26](https://apps.apple.com/app/xcode/id497799835) or later.
-
-1. Download the project:
-   ```bash
-   git clone https://github.com/arjunpa0/ember-player.git
-   ```
-   ```bash
-   cd ember-player
-   ```
-2. Build the app, then open it:
-   ```bash
-   ./build.sh
-   ```
-   ```bash
-   open "dist/Ember.app"
-   ```
-3. For real surround, build the silent output's installer, then open it:
-   ```bash
-   Driver/build.sh
-   ```
-   ```bash
-   open "dist/Ember Driver.pkg"
-   ```
-
-`./dmg.sh` makes the download itself, for Apple silicon and Intel.
+The app makes no network connections. After an update, macOS may ask again.
 
 ### Uninstall
 
