@@ -1,9 +1,12 @@
-<img src="docs/icon.png" width="128" alt="Ember's icon: a black record with an orange dot">
+<p align="center">
+  <img src="docs/icon.png" width="200" alt="Ember's icon: a black record with an orange dot">
+</p>
 
-# Ember
+<h1 align="center">Ember</h1>
 
-Hear the layers of your Apple Music songs. Ember is a small Mac app that plays the Music
-app through a room of speakers you can switch on and off one by one, on any headphones or speakers.
+<p align="center"><strong>Hear the layers of your Apple Music songs, speaker by speaker</strong></p>
+
+Ember is a small Mac app that plays the Music app through a room of speakers you can switch on and off one by one, on any headphones or speakers.
 
 ## What it does
 
