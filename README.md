@@ -45,6 +45,8 @@ You need a Mac with macOS 15 or later and the Music app.
 4. Open **Ember** from your Applications folder. It has no Dock icon: look for its icon in the menu bar.
 5. In Music, set **Settings › Playback › Dolby Atmos** to **Automatic**, for songs in real surround.
 
+Need a song to start with? [Spatial Audio Finder](https://bendodson.com/projects/spatial-audio-finder/) shows which songs by an artist are in Spatial Audio.
+
 ### The surround output
 
 Music only sends 5.1 to an output with 5.1 speakers. The installer adds a silent one, called "Ember", that
@@ -123,6 +125,22 @@ Open the player on made-up music, without any sound:
 ```bash
 swift run Ember --demo
 ```
+
+## Thanks
+
+**Harris Jayaraj**
+
+Ember began with his songs. There is so much going on in them: voices, echoes, rhythms and small details that are easy to miss when everything arrives together. Wanting to hear each of those layers, and where it sits around you, is what led to this app. They were also the songs I kept coming back to while building it. Thank you for the music.
+
+**Ben Dodson, for Spatial Audio Finder**
+
+Building Ember meant finding songs that are really mixed for surround, and Apple Music doesn't make them easy to search for. [Spatial Audio Finder](https://bendodson.com/projects/spatial-audio-finder/) solved that for me. Thank you for making it and sharing it with everyone.
+
+### Find songs to try
+
+I recommend [Spatial Audio Finder](https://bendodson.com/projects/spatial-audio-finder/) to anyone using Ember. Enter an artist's name, choose the artist, and it shows which of their songs on Apple Music are in Spatial Audio, including Dolby Atmos. Start with an artist you know well: it's easiest to notice something new in a song you've heard a hundred times.
+
+*Harris Jayaraj and Ben Dodson aren't connected to this project.*
 
 ## Licence
 
