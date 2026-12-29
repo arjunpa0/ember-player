@@ -37,14 +37,14 @@ extension Speaker {
 ///
 /// 5.1 whose surrounds are labelled "rear" is ordinary 5.1, so they become surrounds.
 func speakers(in layout: UnsafePointer<AudioChannelLayout>) -> [Speaker?] {
-    var found = labels(in: layout).map(Speaker.init(label:))
+    var found = channelLabels(in: layout).map(Speaker.init(label:))
     if !found.contains(.surroundLeft), !found.contains(.surroundRight) {
         found = found.map { $0 == .rearLeft ? .surroundLeft : $0 == .rearRight ? .surroundRight : $0 }
     }
     return found
 }
 
-private func labels(in layout: UnsafePointer<AudioChannelLayout>) -> [AudioChannelLabel] {
+func channelLabels(in layout: UnsafePointer<AudioChannelLayout>) -> [AudioChannelLabel] {
     switch layout.pointee.mChannelLayoutTag {
     case kAudioChannelLayoutTag_UseChannelDescriptions:
         return describedLabels(in: layout)
