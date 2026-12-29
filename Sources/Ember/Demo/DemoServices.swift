@@ -179,11 +179,21 @@ final class DemoFiles: SoundFiles {
     var note: (String) -> Void = { _ in }
     private(set) var sound: DemoSound?
 
-    func soundFiles(in urls: [URL]) async -> [URL] { urls }
+    /// What is in each folder.
+    var folders: [URL: [URL]] = [:]
+    func soundFiles(in urls: [URL]) async -> [URL] { urls.flatMap { folders[$0] ?? [$0] } }
+
+    func details(of url: URL) async throws -> SoundFileDetails {
+        let name = url.deletingPathExtension().lastPathComponent
+        guard let channels = Self.channels(name) else { throw CocoaError(.fileReadCorruptFile) }
+        return SoundFileDetails(title: name, artist: nil, channels: channels, duration: 200)
+    }
+
+    private static func channels(_ name: String) -> String? { ["5.1", "7.1", "Stereo"].first(where: name.hasSuffix) }
 
     func open(_ url: URL) async throws -> SoundFile {
         let name = url.deletingPathExtension().lastPathComponent
-        guard let channels = ["5.1", "7.1", "Stereo"].first(where: name.hasSuffix) else { throw CocoaError(.fileReadCorruptFile) }
+        guard let channels = Self.channels(name) else { throw CocoaError(.fileReadCorruptFile) }
         note("open \(name)")
         let sound = DemoSound(channels == "5.1" ? .surround51 : channels == "7.1" ? .surround71 : .stereo)
         self.sound = sound

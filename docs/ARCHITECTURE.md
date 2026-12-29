@@ -61,7 +61,7 @@ changes (`MusicTrackObserver`), and reads its Dolby Atmos setting (`MusicSetting
 
 | Folder | |
 | --- | --- |
-| `Player/` | `Player` connects everything. `OutputPicker` knows where to play, `MusicFollower` what is playing, `FileQueue` which files the listener opened, `PlayerStatus` what to say about it |
+| `Player/` | `Player` connects everything. `OutputPicker` knows where to play, `MusicFollower` what is playing, `Playlist` the listener's own files, `PlayerStatus` what to say about it |
 | `Views/` | One file for each part of the player |
 | `Design/` | Colors, text styles and icons |
 | `Demo/` | A made-up Mac and Music app, for tests and pictures. Not in the finished app |
@@ -85,16 +85,24 @@ alert sounds from switching anything.
 The Play button does steps 1 to 4 first and then tells Music to play, so Music isn't heard by itself
 for a moment. The Pause button only pauses Music.
 
+## Two sources
+
+The listener chooses the `source`: the Music app or their own files. Nothing else changes it, except files that
+are opened with Ember or dropped on it. Until the first choice, Ember doesn't touch Music. With files chosen,
+it neither opens Music nor asks it anything. The source that isn't chosen is paused, and keeps its place.
+
+`Playlist` reads the chosen folder again each time Ember opens, so new songs show up. It looks up the length and the
+channels only of songs that are on the screen.
+
 ## What happens when a file plays
 
-1. `FileQueue` opens the first file that can be played. If none can, whatever plays goes on.
-2. `Player` pauses Music and gives the Mac's output back. Files don't need the silent output: their
+1. `Player` pauses Music and gives the Mac's output back. Files don't need the silent output: their
    channels come straight from the decoder.
+2. `Playlist` opens the file. One that can't be played is marked in the list, and skipped unless the listener
+   clicked it.
 3. `ChannelMap` puts every channel on its speaker, as stereo, 5.1 or 7.1. Channels for speakers above the
    listener go to the nearest ones.
 4. The sound goes through `Mixer` to the chosen device, and through `SurroundSpreader` if it is stereo.
-
-Whichever started last is heard. When Music plays again, the file closes.
 
 macOS can't decode DTS, so [`Sources/DTS`](../Sources/DTS) has FFmpeg's decoder for it. `SoundFileReader`
 looks for DTS first: inside a WAV file it claims to be ordinary stereo, and would be loud noise. DTS files have

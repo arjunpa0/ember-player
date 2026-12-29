@@ -33,6 +33,7 @@ private struct MacSoundDevices: SoundDevices {
 
 private struct MacSoundFiles: SoundFiles {
     func soundFiles(in urls: [URL]) async -> [URL] { await Self.find(in: urls) }
+    func details(of url: URL) async throws -> SoundFileDetails { try await Self.look(at: url) }
     func open(_ url: URL) async throws -> SoundFile { try await Self.read(url) }
 
     @concurrent private static func find(in urls: [URL]) async -> [URL] {
@@ -44,6 +45,12 @@ private struct MacSoundFiles: SoundFiles {
                 // As in the Finder, so that song 2 comes before song 10.
                 .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
         }
+    }
+
+    @concurrent private static func look(at url: URL) async throws -> SoundFileDetails {
+        let decoder = try SoundFileReader.open(url), info = decoder.info
+        return SoundFileDetails(title: info.title ?? url.deletingPathExtension().lastPathComponent, artist: info.artist,
+                                channels: info.channels, duration: Double(decoder.frameCount) / decoder.sampleRate)
     }
 
     /// In the background, because the file may be long, or on a slow disk.

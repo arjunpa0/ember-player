@@ -7,7 +7,7 @@ import SwiftUI
 /// `swift run Ember --pictures <folder>`. With `--demo` instead, the real window opens on
 /// made-up music.
 enum DemoPictures {
-    enum State: CaseIterable { case ready, closed, surround, someOff, stereoOnly, simulated, boostHeld, warning, receiver, voices, compact, compactStereo, file }
+    enum State: CaseIterable { case ready, closed, surround, someOff, stereoOnly, simulated, boostHeld, warning, receiver, voices, compact, compactStereo, question, files, filesCompact, filesEmpty }
 
     static func saveIfAsked() -> Bool {
         guard let i = CommandLine.arguments.firstIndex(of: "--pictures"), CommandLine.arguments.count > i + 1 else { return false }
@@ -51,7 +51,7 @@ extension Player {
                               .rearLeft: 0.04, .rearRight: 0.05]
         demo.music.picture = ProcessInfo.processInfo.environment["DEMO_ARTWORK"].flatMap { try? Data(contentsOf: URL(filePath: $0)) }
         switch state {
-        case .surround, .voices, .compact, .file: break
+        case .surround, .voices, .compact, .question, .files, .filesCompact, .filesEmpty: break
         case .ready: demo.music.now.isPlaying = false
         case .closed: demo.music.isAvailable = false; demo.music.canOpen = false
         case .stereoOnly, .compactStereo: demo.music.sendsSurround = false
@@ -62,14 +62,25 @@ extension Player {
         case .receiver: demo.devices.list = [.demoReceiver, .demoLoopback]
         }
         if state == .warning { demo.music.now.track = .init(title: "A Song With a Very Long Title (From the Original Motion Picture)", artist: "Many Singers") }
-        let player = Player(demo.all, settings: Settings(UserDefaults(suiteName: "demo.\(UUID())")!))
-        player.isCompact = state == .compact || state == .compactStereo
+        let settings = Settings(UserDefaults(suiteName: "demo.\(UUID())")!)
+        settings.source = switch state {
+        case .question: nil
+        case .files, .filesCompact, .filesEmpty: .files
+        default: .appleMusic
+        }
+        let player = Player(demo.all, settings: settings)
+        player.isCompact = [.compact, .compactStereo, .filesCompact].contains(state)
         if state == .voices { player.listening = .voices }
         if state == .someOff { player.toggle(.surroundLeft); player.boost = 12 }
         if state == .boostHeld { player.boost = 20 }
         if state == .stereoOnly || state == .compactStereo { player.spreadsStereo = false }
         player.start()
-        if state == .file { player.open([URL(filePath: "/Songs/Concert Recording 5.1.ac3")]) }
+        if state == .files || state == .filesCompact {
+            let folder = URL(filePath: "/Songs/Concerts")
+            demo.files.folders[folder] = ["Opening Night 5.1", "Rain on the Roof 5.1", "The Long Way Home With a Very Long Title 7.1", "Demo Tape Stereo",
+                                          "Damaged Recording", "Harbor Lights 5.1", "Last Train 5.1", "Encore 7.1"].map { folder.appending(path: "\($0).dts") }
+            player.open([folder], replacing: true)
+        }
         return player
     }
 }

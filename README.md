@@ -21,8 +21,8 @@ Hear how a song is built. Ember takes the six channels in Apple Music's Dolby At
 - **3D sound on headphones.** The speakers are placed around your head, with head tracking if your headphones have it.
 - **Stereo songs stay stereo,** with only the left and right speakers. Or let Ember spread them over all speakers, labelled "Simulated".
 - **Boost** for quiet speakers, which holds itself back before it gets too loud.
-- **Connected to Music by itself.** Open the app, and whatever Music plays is heard through it.
-- **Your own files, too.** Open 5.1, 7.1 and stereo files or whole folders with the folder button, or drop them on Ember's icon: Dolby Digital (`.ac3`, `.eac3`), DTS (`.dts`), FLAC, Apple Lossless, AAC, WAV and more.
+- **Apple Music or your own files.** Ember asks the first time, and the switch at the top changes it. With Apple Music, whatever Music plays is heard through Ember.
+- **A playlist for your files.** Choose a folder, and click a song to play it. Shuffle, repeat, or add more songs; the list is there again the next time. It plays 5.1, 7.1 and stereo: Dolby Digital (`.ac3`, `.eac3`), DTS (`.dts`), FLAC, Apple Lossless, AAC, WAV and more. You can also drop files on Ember's icon.
 - **In the menu bar.** Click Ember's icon at the top of the screen to open the player, and anywhere else to close it. The tag beside it says what you hear: "5.1", "Stereo" or "Simulated". The arrow in the corner makes the player small. It can open by itself when you log in.
 - **Music's controls:** play, pause, skip, seek, and the song's picture.
 

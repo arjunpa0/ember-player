@@ -62,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Files that were opened with Ember in the Finder, or dropped on it.
     func application(_ application: NSApplication, open urls: [URL]) { player.open(urls.filter(\.isFileURL)) }
 
-    func chooseFiles() { menuBarItem?.chooseFiles() }
+    func chooseFiles(_ purpose: FilePurpose) { menuBarItem?.chooseFiles(purpose) }
 
     func applicationWillTerminate(_ notification: Notification) { player.stop() }
 }
@@ -70,10 +70,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 /// The keyboard shortcuts, while the player is open.
 private struct PlaybackCommands: Commands {
     let player: Player
-    let chooseFiles: () -> Void
+    let chooseFiles: ChooseFiles
 
     var body: some Commands {
-        CommandGroup(replacing: .newItem) { Button("Open Files…", action: chooseFiles).keyboardShortcut("o") }
+        CommandGroup(replacing: .newItem) {
+            Button("Open Folder…") { chooseFiles(.replacing) }.keyboardShortcut("o")
+            Button("Add Songs…") { chooseFiles(.adding) }.keyboardShortcut("o", modifiers: [.command, .shift])
+        }
         CommandMenu("Playback") {
             Button(player.isPlaying ? "Pause" : "Play") { player.playOrPause() }.keyboardShortcut(.space, modifiers: [])
             Button("Next Song") { player.goToNext() }.keyboardShortcut(.rightArrow)

@@ -15,7 +15,7 @@ final class MenuBarItem: NSObject {
         self.player = player
         super.init()
 
-        let content = NSHostingController(rootView: PlayerView(player: player, chooseFiles: { [weak self] in self?.chooseFiles() })
+        let content = NSHostingController(rootView: PlayerView(player: player, chooseFiles: { [weak self] in self?.chooseFiles($0) })
             // Larger than the player, so it also colors the arrow.
             .background { Color.panel.scaleEffect(1.5) })
         content.sizingOptions = .preferredContentSize
@@ -55,7 +55,7 @@ final class MenuBarItem: NSObject {
     }
 
     /// Asks for files or folders, and plays them.
-    @objc func chooseFiles() {
+    func chooseFiles(_ purpose: FilePurpose) {
         popover.performClose(nil)
         NSApp.activate()
         let panel = NSOpenPanel()
@@ -63,10 +63,9 @@ final class MenuBarItem: NSObject {
         panel.canChooseDirectories = true
         // DTS and some others have no type of their own in macOS.
         panel.allowedContentTypes = [.audio, .mpeg4Movie] + SoundFileReader.endings.compactMap { UTType(filenameExtension: $0) }
-        panel.message = "Choose sound files, or folders with sound files."
-        panel.prompt = "Play"
-        guard panel.runModal() == .OK else { return }
-        player.open(panel.urls)
+        panel.message = purpose == .adding ? "Choose songs or folders to add to the playlist." : "Choose a folder with your songs, or the songs themselves."
+        panel.prompt = purpose == .adding ? "Add" : "Open"
+        if panel.runModal() == .OK { player.open(panel.urls, replacing: purpose == .replacing) }
         open()
     }
 
@@ -87,8 +86,13 @@ final class MenuBarItem: NSObject {
         menu.addItem(entry(player.isPlaying ? "Pause" : "Play", #selector(playOrPause)))
         menu.addItem(entry("Next Song", #selector(nextSong)))
         menu.addItem(.separator())
-        menu.addItem(entry("Open Files…", #selector(chooseFiles)))
-        if player.files.current != nil { menu.addItem(entry("Back to Apple Music", #selector(closeFile))) }
+        for (source, action) in [(Player.Source.appleMusic, #selector(useAppleMusic)), (.files, #selector(useFiles))] {
+            let choice = entry(source.name, action)
+            choice.state = player.source == source ? .on : .off
+            menu.addItem(choice)
+        }
+        menu.addItem(.separator())
+        menu.addItem(entry("Open Folder…", #selector(openFolder)))
         menu.addItem(entry("Show Music App", #selector(showMusicApp)))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Ember", action: #selector(NSApplication.terminate), keyEquivalent: "q"))
@@ -106,7 +110,9 @@ final class MenuBarItem: NSObject {
 
     @objc private func playOrPause() { player.playOrPause() }
     @objc private func nextSong() { player.goToNext() }
-    @objc private func closeFile() { player.closeFile() }
+    @objc private func useAppleMusic() { player.use(.appleMusic); open() }
+    @objc private func useFiles() { player.use(.files); open() }
+    @objc private func openFolder() { chooseFiles(.replacing) }
     @objc private func showMusicApp() { player.showMusicApp() }
 }
 

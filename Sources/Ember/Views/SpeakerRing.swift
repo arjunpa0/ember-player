@@ -13,7 +13,7 @@ struct SpeakerRing: View {
             ZStack {
                 Color.clear.plate(.ring.opacity(0.5), edge: .line, radius: 12).padding(8)
                 RoundedRectangle(cornerRadius: 12).strokeBorder(Color.line, style: StrokeStyle(lineWidth: 1, dash: [3, 2])).padding(28)
-                Record(artwork: player.artwork, name: player.files.current == nil ? "Show the Music app" : "Show the file in Finder",
+                Record(artwork: player.artwork, name: player.usesFiles ? "Show the song in Finder" : "Show the Music app",
                        action: player.showSource)
                 ForEach(speakers, id: \.self) { speaker in
                     let name = speaker.name
@@ -35,10 +35,9 @@ struct SpeakerRing: View {
 
             ListeningRow(player: player)
         }
-        .padding(.top, 24).padding(.bottom, 16)
+        .padding(.vertical, 16)
         .frame(maxWidth: .infinity)
         .background(Color.panel)
-        .overlay(alignment: .topTrailing) { SizeButton(player: player).padding(8) }
     }
 
     private func state(of speaker: Speaker) -> SpeakerButton.State {

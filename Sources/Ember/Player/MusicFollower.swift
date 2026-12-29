@@ -48,9 +48,16 @@ final class MusicFollower {
         }
     }
 
+    /// Leaves Music alone until the next `start`.
+    func stop() {
+        following?.cancel()
+        following = nil
+    }
+
     func update() async {
         let before = commands
         let status = await music.status()
+        guard !Task.isCancelled else { return }
         // An answer from before or during a command would make the screen jump back.
         guard before == commands else { return }
         isDenied = !status.isAllowed

@@ -44,14 +44,14 @@ extension Player {
     /// `nil` until music is heard, and it is certain what it is.
     var soundKind: SoundKind? {
         guard activity == .playing, hearsMusic, isSoundKnown else { return nil }
-        if isRealSurround, let file = files.current { return .surroundFile(file.channels) }
+        if isRealSurround, let file { return .surroundFile(file.channels) }
         return isRealSurround ? .realSurround : isSpreading ? .simulatedSurround : .stereo
     }
 
     /// The whole story behind `soundKind`.
     var soundExplanation: String {
         guard let kind = soundKind, let output = outputs.output else { return "" }
-        if let file = files.current { return explanation(of: file, as: kind, on: output) }
+        if let file { return explanation(of: file, as: kind, on: output) }
         switch kind {
         case .surroundFile: return ""
         case .realSurround:
@@ -77,17 +77,18 @@ extension Player {
     /// Why only left and right are there, on an output that could play more.
     var stereoReason: String? {
         guard isPlainStereo, canSpread else { return nil }
-        if let file = files.current { return "This file is only \(file.channels.lowercased())" }
+        if let file { return "This file is only \(file.channels.lowercased())" }
         if makesWay { return "In stereo while another app plays" }
         if !canGetRealSurround { return "5.1 needs the surround output from Ember's installer" }
         if !wantsRealSurround { return "Real surround is off in the output settings" }
         return "Music sends this song without Dolby Atmos"
     }
 
-    var title: String { files.current?.title ?? music.track?.title ?? "Apple Music" }
+    var title: String { usesFiles ? file?.title ?? "My Files" : music.track?.title ?? "Apple Music" }
 
     var subtitle: String {
-        if let file = files.current { return file.artist ?? "\(file.format), \(file.channels)" }
+        if let file { return file.artist ?? "\(file.format), \(file.channels)" }
+        if usesFiles { return playlist.songs.isEmpty ? "Choose a folder with your songs" : "Choose a song in the playlist" }
         if isOpeningMusic { return "Opening Music…" }
         if activity == .connecting { return "Connecting to Music…" }
         if let artist = music.track?.artist { return artist }
@@ -97,7 +98,7 @@ extension Player {
 
     var notice: Notice? {
         if let problem { return Notice(text: problem) }
-        if files.current != nil { return needsSpreading ? stereoNotice : nil }
+        if usesFiles { return needsSpreading ? stereoNotice : nil }
         if !services.music.isAvailable, music.isPlaying == nil, !music.isDenied, !isOpeningMusic {
             return Notice(text: "Music isn't open. Songs you play there are heard here.", isWarning: false, remedy: .openMusic)
         }

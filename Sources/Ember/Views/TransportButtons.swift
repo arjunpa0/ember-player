@@ -15,6 +15,7 @@ struct TransportButtons: View {
                 .plate(.accent, edge: .accentEdge, radius: 4)
             }
             .buttonStyle(PressableStyle())
+            .disabled(!player.canPlay)
             .help(player.isPlaying ? "Pause" : "Play")
             .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
             side(.next, "Next song", isEnabled: player.canGoToNext) { player.goToNext() }
@@ -32,29 +33,19 @@ struct TransportButtons: View {
     }
 }
 
-/// Opens files. While one is open, it also leads back to the Music app.
-struct FileButton: View {
-    let player: Player
-    let chooseFiles: () -> Void
+/// Shows or hides the playlist.
+struct PlaylistButton: View {
+    @Bindable var player: Player
 
     var body: some View {
-        if player.files.current == nil {
-            Button(action: chooseFiles) { label }.buttonStyle(PressableStyle()).help("Play your own files: 5.1, 7.1 or stereo").accessibilityLabel("Open files")
-        } else {
-            Menu {
-                Button("Back to Apple Music") { player.closeFile() }
-                Divider()
-                Button("Open Files…", action: chooseFiles)
-                Button("Show in Finder") { player.showSource() }
-            } label: { label }
-                .menuStyle(.button).buttonStyle(PressableStyle()).menuIndicator(.hidden)
-                .help("Your files").accessibilityLabel("Your files")
+        let name = player.showsPlaylist ? "Hide the playlist" : "Show the playlist"
+        Button { player.showsPlaylist.toggle() } label: {
+            Image(systemName: "list.bullet").font(.system(size: 14, weight: .medium))
+                .foregroundStyle(player.showsPlaylist ? Color.accentEdge : .ink).frame(width: 36, height: 36)
+                .plate(player.showsPlaylist ? .accentTint.opacity(0.4) : .panel, edge: player.showsPlaylist ? .accentTintEdge : .line, radius: 4)
         }
-    }
-
-    private var label: some View {
-        Image(systemName: player.files.current == nil ? "folder" : "folder.fill").font(.system(size: 14))
-            .foregroundStyle(Color.ink).frame(width: 36, height: 36).plate(.panel, edge: .line, radius: 4)
-            .contentShape(.rect)
+        .buttonStyle(PressableStyle())
+        .help(name)
+        .accessibilityLabel(name)
     }
 }

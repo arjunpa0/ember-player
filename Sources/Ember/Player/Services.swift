@@ -57,8 +57,19 @@ protocol SurroundRoute: AnyObject {
 protocol SoundFiles {
     /// These files, and the sound files in these folders.
     func soundFiles(in urls: [URL]) async -> [URL]
+    /// What a list says about a file. Throws like `open`.
+    func details(of url: URL) async throws -> SoundFileDetails
     /// Throws an error that says in words what is wrong with the file.
     func open(_ url: URL) async throws -> SoundFile
+}
+
+struct SoundFileDetails {
+    let title: String
+    let artist: String?
+    /// The speakers it was made for, such as "5.1".
+    let channels: String
+    /// In seconds.
+    let duration: Double
 }
 
 /// A sound file that is ready to be played.

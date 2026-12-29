@@ -7,6 +7,29 @@ struct Settings {
 
     init(_ store: UserDefaults = .standard) { self.store = store }
 
+    /// Where the music comes from. `nil` until the listener chose.
+    var source: Player.Source? {
+        get { store.string(forKey: "source").flatMap(Player.Source.init) }
+        nonmutating set { store.set(newValue?.rawValue, forKey: "source") }
+    }
+
+    var playlist: SavedPlaylist? {
+        get { store.data(forKey: "playlist").flatMap { try? JSONDecoder().decode(SavedPlaylist.self, from: $0) } }
+        nonmutating set { store.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "playlist") }
+    }
+    var shuffles: Bool {
+        get { store.bool(forKey: "shuffles") }
+        nonmutating set { store.set(newValue, forKey: "shuffles") }
+    }
+    var repeating: Playlist.Repeating {
+        get { store.string(forKey: "repeating").flatMap(Playlist.Repeating.init) ?? .off }
+        nonmutating set { store.set(newValue.rawValue, forKey: "repeating") }
+    }
+    var showsPlaylist: Bool {
+        get { store.object(forKey: "showsPlaylist") as? Bool ?? true }
+        nonmutating set { store.set(newValue, forKey: "showsPlaylist") }
+    }
+
     var outputs: OutputPreferences {
         get { store.data(forKey: "outputPreferences").flatMap { try? JSONDecoder().decode(OutputPreferences.self, from: $0) } ?? .init() }
         nonmutating set { store.set(try? JSONEncoder().encode(newValue), forKey: "outputPreferences") }

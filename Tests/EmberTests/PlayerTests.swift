@@ -9,6 +9,8 @@ import Testing
     let demo = DemoServices()
     let store = UserDefaults(suiteName: "test.\(UUID())")!
 
+    init() { Settings(store).source = .appleMusic }
+
     private func makePlayer() -> Player { makePlayer(pause: .zero) }
     private func makePlayer(pause: Duration) -> Player {
         Player(demo.all, settings: Settings(store), pauseBeforeLettingGo: pause, otherApps: SteadySign(onAfter: .zero, offAfter: .zero))
@@ -310,6 +312,8 @@ import Testing
     let demo = DemoServices()
     let store = UserDefaults(suiteName: "test.\(UUID())")!
 
+    init() { Settings(store).source = .appleMusic }
+
     private func makePlayer() -> Player {
         Player(demo.all, settings: Settings(store), pauseBeforeLettingGo: .zero, otherApps: SteadySign(onAfter: .zero, offAfter: .zero))
     }
@@ -327,7 +331,7 @@ import Testing
         let player = makePlayer()
         player.start()
         player.open(names.map { URL(filePath: "/Songs/\($0).ac3") })
-        try await until { player.activity == .playing && player.music.isPlaying != nil }
+        try await until { player.activity == .playing && player.usesFiles }
         return player
     }
 
@@ -337,8 +341,8 @@ import Testing
         try await until { player.activity == .playing && player.isMusicPlaying }
         let before = demo.log.count
         player.open(files("Concert 5.1"))
-        try await until { player.files.isPlaying }
-        #expect(demo.log.dropFirst(before) == ["open Concert 5.1", "pause", "stop listening", "give the Mac's output back", "play on AirPods Pro"])
+        try await until { player.playlist.isPlaying }
+        #expect(demo.log.dropFirst(before) == ["pause", "stop listening", "give the Mac's output back", "open Concert 5.1", "play on AirPods Pro"])
         #expect(player.title == "Concert 5.1" && player.subtitle == "Dolby Digital, 5.1" && player.isPlaying && player.progress?.duration == 200)
     }
 
@@ -347,7 +351,7 @@ import Testing
         #expect(player.soundKind == .surroundFile("5.1") && player.soundKind?.label == "5.1" && player.speakers.count == 6)
         #expect(player.soundExplanation.contains("Dolby Digital") && !player.soundExplanation.contains("Atmos"))
         player.open(files("Old Song Stereo"))
-        try await until { player.title == "Old Song Stereo" && player.files.isPlaying }
+        try await until { player.title == "Old Song Stereo" && player.playlist.isPlaying }
         #expect(player.soundKind == .simulatedSurround)
         player.spreadsStereo = false
         #expect(player.soundKind == .stereo && player.speakers == [.left, .right] && player.stereoReason?.contains("file") == true)
@@ -391,28 +395,148 @@ import Testing
         #expect(player.title == "Two 5.1" && player.problem != nil)
     }
 
-    @Test func `a file that can't be played leaves Music alone`() async throws {
+    @Test func `a click on a file that can't be played names it, and leaves the song alone`() async throws {
+        let player = try await playing("One 5.1", "Broken")
+        player.play(player.playlist.songs[1].id)
+        try await until { player.problem != nil }
+        #expect(player.title == "One 5.1" && player.isPlaying && player.playlist.songs[1].problem != nil && player.playlist.songs[0].problem == nil)
+    }
+
+    @Test func `Ember asks what to play the first time, and touches nothing until then`() async throws {
+        Settings(store).source = nil
+        demo.music.isAvailable = false
         let player = makePlayer()
         player.start()
-        try await until { player.activity == .playing && player.isMusicPlaying }
-        player.open(files("Broken"))
-        try await until { player.problem != nil }
-        #expect(player.activity == .playing && player.files.current == nil && !demo.log.contains("pause"))
+        player.playOrPause()
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(player.source == nil && demo.log.isEmpty && player.activity == .stopped)
+        player.use(.appleMusic)
+        try await until { player.activity == .playing }
+        #expect(demo.log.first == "open Music" && makePlayer().source == .appleMusic)
     }
 
-    @Test func `when Music plays again, it takes over`() async throws {
+    @Test func `with My Files chosen, Music is neither opened nor asked`() async throws {
+        Settings(store).source = .files
+        demo.music.isAvailable = false
+        let player = makePlayer()
+        player.start()
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(demo.log.isEmpty && player.title == "My Files" && !player.canPlay)
+    }
+
+    @Test func `only the listener changes the source, not Music`() async throws {
         let player = try await playing("Concert 5.1")
-        try await until { player.music.isPlaying == false }
-        await player.music.update()
         demo.music.now.isPlaying = true
-        try await until { player.soundKind == .realSurround }
-        #expect(player.files.current == nil && player.title == "Midnight City" && demo.route.isActive)
+        await player.music.update()
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(player.usesFiles && player.title == "Concert 5.1" && player.isPlaying)
     }
 
-    @Test func `closing the file goes back to Music`() async throws {
-        let player = try await playing("Concert 5.1")
-        player.closeFile()
-        #expect(player.activity == .stopped && player.title == "Midnight City" && player.soundKind == nil && !player.isPlaying)
+    @Test func `switching pauses one source, and keeps its place`() async throws {
+        let player = makePlayer()
+        player.start()
+        try await until { player.soundKind == .realSurround && player.isMusicPlaying }
+        player.open(files("Concert 5.1"))
+        try await until { player.isPlaying && player.usesFiles }
+        player.seek(to: 50)
+        player.use(.appleMusic)
+        #expect(player.title == "Midnight City" && player.activity == .stopped && player.soundKind == nil && demo.log.contains("pause"))
+        try await until { player.music.isPlaying == false }
+        player.playOrPause()
+        try await until { player.soundKind == .realSurround }
+        player.use(.files)
+        #expect(player.title == "Concert 5.1" && player.progress?.position == 50 && !player.isPlaying)
+        // At once, while Music is still being paused.
+        player.playOrPause()
+        try await until { player.isPlaying && player.activity == .playing }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(player.activity == .playing && !demo.route.isActive && player.soundKind == .surroundFile("5.1"))
+    }
+
+    @Test func `a folder becomes a playlist, and comes back the next time without a sound`() async throws {
+        let folder = URL(filePath: "/Songs/Concerts")
+        demo.files.folders[folder] = files("One 5.1", "Two 5.1", "Three Stereo")
+        let player = makePlayer()
+        player.open([folder], replacing: true)
+        try await until { player.isPlaying }
+        #expect(player.playlist.name == "Concerts" && player.playlist.songs.map(\.title) == ["One 5.1", "Two 5.1", "Three Stereo"])
+        player.play(player.playlist.songs[2].id)
+        try await until { player.title == "Three Stereo" }
+
+        // A new song was put into the folder meanwhile.
+        demo.files.folders[folder]? += files("Four 7.1")
+        let next = makePlayer()
+        next.start()
+        try await until { next.title == "Three Stereo" }
+        #expect(!next.isPlaying && next.activity == .stopped && next.playlist.songs.count == 4 && next.canGoToNext && next.usesFiles)
+    }
+
+    @Test func `added songs go to the end, and none is there twice`() async throws {
+        let player = try await playing("One 5.1", "Two 5.1")
+        player.open(files("Two 5.1", "Three 5.1"))
+        try await until { player.title == "Two 5.1" }
+        #expect(player.playlist.songs.map(\.title) == ["One 5.1", "Two 5.1", "Three 5.1"])
+        player.open(files("Four 5.1"), replacing: true)
+        try await until { player.title == "Four 5.1" }
+        #expect(player.playlist.songs.count == 1)
+    }
+
+    @Test func `a dropped file doesn't lose the playlist of the last time`() async throws {
+        Settings(store).playlist = SavedPlaylist(name: "", sources: files("One 5.1", "Two 5.1"), song: nil)
+        let player = makePlayer()
+        player.open(files("Three 5.1"))
+        try await until { player.isPlaying }
+        #expect(player.title == "Three 5.1" && player.playlist.songs.count == 3)
+    }
+
+    @Test func `repeating goes around, or plays one song again`() async throws {
+        let player = try await playing("One 5.1", "Two 5.1")
+        player.playlist.repeating = .one
+        demo.files.sound?.position = 48_000 * 200
+        demo.files.sound?.isFinished = true
+        try await until { player.progress?.position == 0 }
+        #expect(player.title == "One 5.1" && player.isPlaying)
+        player.playlist.repeating = .all
+        player.goToPrevious()
+        try await until { player.title == "Two 5.1" && player.isPlaying }
+        demo.files.sound?.isFinished = true
+        try await until { player.title == "One 5.1" && player.isPlaying }
+    }
+
+    @Test func `shuffle plays every song once`() async throws {
+        let names = (1...8).map { "Song \($0) 5.1" }
+        demo.music.now.isPlaying = false
+        let player = makePlayer()
+        player.open(names.map { URL(filePath: "/Songs/\($0).ac3") })
+        try await until { player.isPlaying }
+        player.playlist.shuffles = true
+        var heard = [player.title]
+        while player.canGoToNext, heard.count < 20 {
+            player.goToNext()
+            try await until { player.title != heard.last && player.isPlaying }
+            heard.append(player.title)
+        }
+        #expect(heard.count == 8 && Set(heard) == Set(names) && heard[0] == "Song 1 5.1")
+        #expect(player.playlist.songs.map(\.title) == names)
+    }
+
+    @Test func `removing the song that plays stops it, and clearing removes all`() async throws {
+        let player = try await playing("One 5.1", "Two 5.1", "Three 5.1")
+        player.remove(player.playlist.songs[1].id)
+        #expect(player.isPlaying && player.playlist.songs.count == 2)
+        player.remove(player.playlist.songs[0].id)
+        #expect(!player.isPlaying && player.activity == .stopped && player.file == nil && player.canPlay)
+        player.playOrPause()
+        try await until { player.title == "Three 5.1" && player.isPlaying }
+        player.clearPlaylist()
+        #expect(player.activity == .stopped && !player.canPlay && Settings(store).playlist == nil)
+    }
+
+    @Test func `the list says how long songs are, and which can't be played`() async throws {
+        let player = try await playing("One 5.1", "Broken")
+        player.playlist.songs.forEach(player.playlist.lookUp)
+        try await until { player.playlist.songs[1].problem != nil }
+        #expect(player.playlist.songs[0].duration == 200 && player.playlist.songs[0].channels == "5.1")
     }
 
     @Test func `losing the headphones pauses the file`() async throws {

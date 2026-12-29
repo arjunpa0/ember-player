@@ -1,51 +1,86 @@
 import SwiftUI
 
 /// The whole player: the record among its speakers, then the song and the controls. The compact one
-/// leaves out the record and Boost.
+/// leaves out the record and Boost. The listener's own files have a playlist beside it, or below the
+/// compact one.
 struct PlayerView: View {
     let player: Player
-    var chooseFiles: () -> Void = {}
+    var chooseFiles: ChooseFiles = { _ in }
     static let width: CGFloat = 420
 
     var body: some View {
-        content
-            .frame(width: Self.width)
-            .background(Color.paper)
-            .foregroundStyle(Color.ink)
-            .tint(.accent)
+        Group {
+            if player.source == nil {
+                SourceQuestion(player: player, chooseFiles: chooseFiles).frame(width: Self.width)
+            } else {
+                VStack(spacing: 0) {
+                    header
+                    Rectangle().fill(Color.line).frame(height: 1)
+                    content
+                }
+            }
+        }
+        .background(Color.paper)
+        .foregroundStyle(Color.ink)
+        .tint(.accent)
     }
 
-    private var content: some View {
-        VStack(spacing: 0) {
-            if !player.isCompact {
+    private var header: some View {
+        SourceSwitch(player: player)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .trailing) { SizeButton(player: player).padding(.trailing, 12) }
+            .frame(height: 48)
+    }
+
+    @ViewBuilder private var content: some View {
+        // An empty one always shows, because it has the button to fill it.
+        let showsPlaylist = player.usesFiles && (player.showsPlaylist || player.playlist.songs.isEmpty)
+        if player.isCompact {
+            VStack(spacing: 0) {
+                controls
+                if showsPlaylist {
+                    Rectangle().fill(Color.line).frame(height: 1)
+                    PlaylistPanel(player: player, chooseFiles: chooseFiles).frame(height: 300)
+                }
+            }
+            .frame(width: Self.width)
+        } else {
+            VStack(spacing: 0) {
                 SpeakerRing(player: player)
                 Rectangle().fill(Color.line).frame(height: 1)
+                controls
             }
-            VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 8) {
-                    SongHeader(player: player)
-                    SeekBar(position: player.progress?.position ?? 0, duration: player.progress?.duration, seek: player.seek)
-                }
-                if let notice = player.notice { NoticeView(notice: notice, apply: player.apply) }
-                HStack {
-                    TransportButtons(player: player)
-                    FileButton(player: player, chooseFiles: chooseFiles)
-                    Spacer(minLength: 16)
-                    OutputButton(player: player)
-                }
-                .padding(.top, 4)
-                if player.isCompact {
-                    HStack {
-                        ListeningRow(player: player)
-                        Spacer(minLength: 8)
-                        SizeButton(player: player)
+            .frame(width: Self.width)
+            .padding(.trailing, showsPlaylist ? 281 : 0)
+            // As tall as the player, however long the list is.
+            .overlay(alignment: .trailing) {
+                if showsPlaylist {
+                    HStack(spacing: 0) {
+                        Rectangle().fill(Color.line).frame(width: 1)
+                        PlaylistPanel(player: player, chooseFiles: chooseFiles).frame(width: 280)
                     }
-                } else {
-                    BoostPanel(player: player)
                 }
             }
-            .padding(16)
         }
+    }
+
+    private var controls: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                SongHeader(player: player)
+                SeekBar(position: player.progress?.position ?? 0, duration: player.progress?.duration, seek: player.seek)
+            }
+            if let notice = player.notice { NoticeView(notice: notice, apply: player.apply) }
+            HStack(spacing: 8) {
+                TransportButtons(player: player)
+                if player.usesFiles, !player.playlist.songs.isEmpty { PlaylistButton(player: player) }
+                Spacer(minLength: 8)
+                OutputButton(player: player)
+            }
+            .padding(.top, 4)
+            if player.isCompact { ListeningRow(player: player) } else { BoostPanel(player: player) }
+        }
+        .padding(16)
     }
 }
 
