@@ -8,6 +8,11 @@
 
 Hear how a song is built. Ember takes the six channels in Apple Music's Dolby Atmos songs and places them around you, on headphones, two speakers or a full surround system. Solo any channel, focus on the voices or the echoes, and always see whether you're hearing real 5.1, stereo or a simulation. Free and open source for Mac.
 
+<p align="center">
+  <a href="https://youtu.be/UMn0KoOi5s4"><img src="docs/video.jpg" width="720" alt="Watch the Ember video on YouTube (48 seconds)"></a>
+</p>
+<p align="center"><a href="https://youtu.be/UMn0KoOi5s4">Watch the video</a> (48 seconds, best with headphones)</p>
+
 ## What it does
 
 - **Real 5.1 surround.** Songs with a Dolby Atmos mix arrive from Music as six separate channels.
