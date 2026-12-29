@@ -62,7 +62,7 @@ final class MenuBarItem: NSObject {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
         // DTS and some others have no type of their own in macOS.
-        panel.allowedContentTypes = [.audio, .mpeg4Movie] + AudioFileDecoder.fileEndings.union(["dts"]).compactMap { UTType(filenameExtension: $0) }
+        panel.allowedContentTypes = [.audio, .mpeg4Movie] + SoundFileReader.endings.compactMap { UTType(filenameExtension: $0) }
         panel.message = "Choose sound files, or folders with sound files."
         panel.prompt = "Play"
         guard panel.runModal() == .OK else { return }

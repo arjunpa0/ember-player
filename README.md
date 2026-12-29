@@ -22,7 +22,7 @@ Hear how a song is built. Ember takes the six channels in Apple Music's Dolby At
 - **Stereo songs stay stereo,** with only the left and right speakers. Or let Ember spread them over all speakers, labelled "Simulated".
 - **Boost** for quiet speakers, which holds itself back before it gets too loud.
 - **Connected to Music by itself.** Open the app, and whatever Music plays is heard through it.
-- **Your own files, too.** Open 5.1, 7.1 and stereo files or whole folders with the folder button, or drop them on Ember's icon: Dolby Digital (`.ac3`, `.eac3`), FLAC, Apple Lossless, AAC, WAV and more. Not DTS yet.
+- **Your own files, too.** Open 5.1, 7.1 and stereo files or whole folders with the folder button, or drop them on Ember's icon: Dolby Digital (`.ac3`, `.eac3`), DTS (`.dts`), FLAC, Apple Lossless, AAC, WAV and more.
 - **In the menu bar.** Click Ember's icon at the top of the screen to open the player, and anywhere else to close it. The tag beside it says what you hear: "5.1", "Stereo" or "Simulated". The arrow in the corner makes the player small. It can open by itself when you log in.
 - **Music's controls:** play, pause, skip, seek, and the song's picture.
 
@@ -102,7 +102,7 @@ flowchart LR
     Mixer --> R[Surround speakers]
 ```
 
-The code is plain Swift without other packages, in five small parts:
+The code is plain Swift in five small parts, plus the [DTS decoder](Sources/DTS) of FFmpeg, in C:
 
 | Folder | What it does |
 | --- | --- |
@@ -146,7 +146,8 @@ I recommend [Spatial Audio Finder](https://bendodson.com/projects/spatial-audio-
 
 ## Licence
 
-[MIT](LICENSE). The silent output in [`Driver/`](Driver) is built from
+[MIT](LICENSE). The DTS decoder in [`Sources/DTS/ffmpeg/`](Sources/DTS) is part of
+[FFmpeg](https://ffmpeg.org), under the [LGPL 2.1 or later](Sources/DTS/COPYING.LGPLv2.1). The silent output in [`Driver/`](Driver) is built from
 [BlackHole](https://github.com/ExistentialAudio/BlackHole) by Existential Audio, a separate program under the
 GPL-3.0. If you have BlackHole 16ch itself, the app can use that instead.
 

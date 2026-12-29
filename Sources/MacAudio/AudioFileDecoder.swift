@@ -3,53 +3,22 @@ import Foundation
 import SurroundCore
 import SurroundEngine
 
-public enum AudioFileError: LocalizedError, Equatable {
-    case dts(String)
-    case unreadable(String)
-    case unknownChannels(String, Int)
-
-    public var errorDescription: String? {
-        switch self {
-        case .dts(let name): "“\(name)” is DTS, which Ember can't play yet. macOS has no decoder for it."
-        case .unreadable(let name): "“\(name)” isn't a sound file that macOS can read, or it is damaged."
-        case .unknownChannels(let name, let count): "“\(name)” has \(count) channels, and doesn't say which speakers they are for."
-        }
-    }
-}
-
-/// What a sound file says about itself.
-public struct AudioFileInfo: Sendable {
-    public var title: String?
-    public var artist: String?
-    public var artwork: Data?
-    /// The kind of file, such as "Dolby Digital".
-    public var format: String
-    /// The speakers it was made for, such as "5.1".
-    public var channels: String
-}
-
 /// Decodes the sound files that macOS knows: Dolby Digital (Plus), FLAC, ALAC, AAC, WAV and more.
 ///
 /// `@unchecked Sendable`: see `SoundDecoder`.
-public final class AudioFileDecoder: SoundDecoder, @unchecked Sendable {
-    /// The files to look for in a folder. Others may still work when they are opened by themselves.
-    public static let fileEndings: Set<String> = [
-        "ac3", "eac3", "ec3", "flac", "wav", "w64", "rf64", "bw64", "aif", "aiff", "aifc", "caf", "m4a", "mp4", "aac", "mp3", "ogg", "opus",
-    ]
-
-    public let info: AudioFileInfo
-    public let sampleRate: Double
-    public let frameCount: Int
-    public var layout: SpeakerLayout { map.layout }
+final class AudioFileDecoder: FileDecoder, @unchecked Sendable {
+    let info: AudioFileInfo
+    let sampleRate: Double
+    let frameCount: Int
+    var layout: SpeakerLayout { map.layout }
 
     private let file: ExtAudioFileRef
     private let map: ChannelMap
     private let channelCount: Int
     private var samples: [Float] = []
 
-    public init(_ url: URL) throws {
+    init(_ url: URL) throws {
         let name = url.lastPathComponent
-        if try Self.holdsDTS(url) { throw AudioFileError.dts(name) }
         var opened: ExtAudioFileRef?
         guard ExtAudioFileOpenURL(url as CFURL, &opened) == noErr, let file = opened else { throw AudioFileError.unreadable(name) }
         do {
@@ -82,11 +51,11 @@ public final class AudioFileDecoder: SoundDecoder, @unchecked Sendable {
 
     deinit { ExtAudioFileDispose(file) }
 
-    public func seek(to frame: Int) throws {
+    func seek(to frame: Int) throws {
         guard ExtAudioFileSeek(file, Int64(frame)) == noErr else { throw AudioFileError.unreadable("") }
     }
 
-    public func read(_ count: Int, into channels: ChannelBuffers) throws -> Int {
+    func read(_ count: Int, into channels: ChannelBuffers) throws -> Int {
         if samples.count < count * channelCount { samples = Array(repeating: 0, count: count * channelCount) }
         var frames = UInt32(count)
         let status = samples.withUnsafeMutableBytes { bytes in
@@ -159,20 +128,6 @@ public final class AudioFileDecoder: SoundDecoder, @unchecked Sendable {
         case kAudioFormatOpus: "Opus"
         case kAudioFormatMPEG4AAC, kAudioFormatMPEG4AAC_HE, kAudioFormatMPEG4AAC_HE_V2, kAudioFormatMPEG4AAC_LD, kAudioFormatMPEG4AAC_ELD: "AAC"
         default: "Sound file"
-        }
-    }
-
-    /// Looks for DTS, also inside a WAV file. Those claim to be ordinary stereo, but played as such
-    /// they are loud noise.
-    private static func holdsDTS(_ url: URL) throws -> Bool {
-        let handle = try FileHandle(forReadingFrom: url)
-        defer { try? handle.close() }
-        let start = try handle.read(upToCount: 1 << 16) ?? Data()
-        // The mark at the start of every DTS frame: in 16 or 14 bits, either byte order.
-        let marks: [[UInt8]] = [[0x7F, 0xFE, 0x80, 0x01], [0xFE, 0x7F, 0x01, 0x80], [0x1F, 0xFF, 0xE8, 0x00], [0xFF, 0x1F, 0x00, 0xE8]]
-        return marks.contains { mark in
-            guard let first = start.firstRange(of: mark) else { return false }
-            return first.lowerBound == 0 || start[first.upperBound...].firstRange(of: mark) != nil
         }
     }
 }

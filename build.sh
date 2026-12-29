@@ -13,6 +13,9 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp Bundle/Info.plist "$APP/Contents/"
 cp Bundle/AppIcon.icns LICENSE "$APP/Contents/Resources/"
+# The DTS decoder comes from FFmpeg, whose licence has to travel with it.
+mkdir "$APP/Contents/Resources/FFmpeg"
+cp Sources/DTS/README.md Sources/DTS/COPYING.LGPLv2.1 "$APP/Contents/Resources/FFmpeg/"
 cp "$BUILT/Ember" "$APP/Contents/MacOS/"
 cp -R "$BUILT/Ember_Ember.bundle" "$APP/Contents/Resources/"
 # Signed for this Mac only, which is enough to run it here.

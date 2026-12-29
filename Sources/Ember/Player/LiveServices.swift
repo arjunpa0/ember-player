@@ -40,7 +40,7 @@ private struct MacSoundFiles: SoundFiles {
             guard (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { return [url] }
             let inside = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles, .skipsPackageDescendants])
             return (inside?.allObjects as? [URL] ?? [])
-                .filter { AudioFileDecoder.fileEndings.contains($0.pathExtension.lowercased()) }
+                .filter { SoundFileReader.endings.contains($0.pathExtension.lowercased()) }
                 // As in the Finder, so that song 2 comes before song 10.
                 .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
         }
@@ -48,7 +48,7 @@ private struct MacSoundFiles: SoundFiles {
 
     /// In the background, because the file may be long, or on a slow disk.
     @concurrent private static func read(_ url: URL) async throws -> SoundFile {
-        let decoder = try AudioFileDecoder(url), info = decoder.info
+        let decoder = try SoundFileReader.open(url), info = decoder.info
         return SoundFile(title: info.title ?? url.deletingPathExtension().lastPathComponent, artist: info.artist, artwork: info.artwork,
                          format: info.format, channels: info.channels, sound: RecordedSound(decoder))
     }

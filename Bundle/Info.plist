@@ -11,6 +11,11 @@
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>LSUIElement</key><true/>
 <key>CFBundleDocumentTypes</key><array><dict>
+  <key>CFBundleTypeName</key><string>DTS file</string>
+  <key>CFBundleTypeRole</key><string>Viewer</string>
+  <key>LSHandlerRank</key><string>Alternate</string>
+  <key>CFBundleTypeExtensions</key><array><string>dts</string><string>dtshd</string></array>
+</dict><dict>
   <key>CFBundleTypeName</key><string>Sound file</string>
   <key>CFBundleTypeRole</key><string>Viewer</string>
   <key>LSHandlerRank</key><string>Alternate</string>

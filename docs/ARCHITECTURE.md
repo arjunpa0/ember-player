@@ -9,6 +9,7 @@ flowchart TD
     App[Ember<br>menu bar and player] --> AppleMusic
     App --> MacAudio
     MacAudio --> SurroundEngine
+    MacAudio --> DTS[DTS<br>from FFmpeg]
     SurroundEngine --> SurroundCore
     AppleMusic --> SurroundCore
 ```
@@ -46,6 +47,8 @@ without a device.
 | `DeviceList` | The connected outputs |
 | `AppCapture`, `AudioApp` | Listens to another app |
 | `SilentOutputRoute` | Borrows the Mac's output, and gives it back |
+| `SoundFileReader` | Opens a file with the decoder that fits |
+| `DTSPackets`, `DTSFileDecoder` | Find the packets in a DTS file, and decode them with FFmpeg |
 | `AudioFileDecoder` | Reads sound files with macOS's own decoders |
 | `ChannelMap` | Which speaker each channel of a file is for |
 | `SpeakerOutput`, `AudioGraph` | Plays on a device: in 3D, on two speakers, or on many |
@@ -93,8 +96,9 @@ for a moment. The Pause button only pauses Music.
 
 Whichever started last is heard. When Music plays again, the file closes.
 
-macOS can't decode DTS. `AudioFileDecoder` recognises it, also inside a WAV file, and says so. A decoder for
-it would be another `SoundDecoder`; nothing after it has to change.
+macOS can't decode DTS, so [`Sources/DTS`](../Sources/DTS) has FFmpeg's decoder for it. `SoundFileReader`
+looks for DTS first: inside a WAV file it claims to be ordinary stereo, and would be loud noise. DTS files have
+no table of contents, so `DTSPackets` goes through the file once to know its length and where to jump.
 
 ## Services
 
@@ -126,7 +130,7 @@ your headphones.
 | Move a speaker in the player | `place` in `Views/SpeakerRing.swift` |
 | Change how stereo is spread | `SurroundSpreader.swift` |
 | Support another speaker layout | `Speaker.swift`, `MixMatrix.swift` |
-| Play another kind of file | A new `SoundDecoder`, used in `MacSoundFiles` in `LiveServices.swift` |
+| Play another kind of file | A new `FileDecoder`, used in `SoundFileReader` |
 | Listen to another app | `AudioApp`, and a new `MusicApp` in `LiveServices.swift` |
 
 ## Pictures of the player

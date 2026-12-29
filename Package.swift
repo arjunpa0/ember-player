@@ -6,6 +6,7 @@ import PackageDescription
 //   Ember             the app: the window, and the player that connects everything
 //   AppleMusic        talks to the Music app
 //   MacAudio          talks to the Mac's sound devices
+//   DTS               FFmpeg's DTS decoder, in C
 //   SurroundEngine    works on the sound itself
 //   SurroundCore      the rules: speakers, devices, what goes where
 let package = Package(
@@ -14,7 +15,11 @@ let package = Package(
     targets: [
         .target(name: "SurroundCore"),
         .target(name: "SurroundEngine", dependencies: ["SurroundCore"]),
-        .target(name: "MacAudio", dependencies: ["SurroundEngine"]),
+        .target(
+            name: "DTS",
+            exclude: ["README.md", "COPYING.LGPLv2.1", "ffmpeg/libavutil/tx_template.c"],
+            cSettings: [.headerSearchPath("ffmpeg"), .define("HAVE_AV_CONFIG_H"), .disableWarning("everything")]),
+        .target(name: "MacAudio", dependencies: ["SurroundEngine", "DTS"]),
         .target(name: "AppleMusic", dependencies: ["SurroundCore"]),
         .executableTarget(
             name: "Ember", dependencies: ["AppleMusic", "MacAudio"],
@@ -22,7 +27,7 @@ let package = Package(
             swiftSettings: [.defaultIsolation(MainActor.self)]),
         .testTarget(name: "SurroundCoreTests", dependencies: ["SurroundCore"]),
         .testTarget(name: "SurroundEngineTests", dependencies: ["SurroundEngine"]),
-        .testTarget(name: "MacAudioTests", dependencies: ["MacAudio"]),
+        .testTarget(name: "MacAudioTests", dependencies: ["MacAudio"], resources: [.copy("Sounds")]),
         .testTarget(name: "AppleMusicTests", dependencies: ["AppleMusic"]),
         .testTarget(name: "EmberTests", dependencies: ["Ember"],
                     swiftSettings: [.defaultIsolation(MainActor.self)]),
