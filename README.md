@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/icon.png" width="200" alt="Ember's icon: a black record with an orange dot">
+  <img src="docs/icon.png" width="200" alt="Ember's icon: the grooves of a record, drawn as an e with an orange line">
 </p>
 
 <h1 align="center">Ember</h1>
