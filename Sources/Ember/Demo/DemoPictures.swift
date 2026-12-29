@@ -7,7 +7,7 @@ import SwiftUI
 /// `swift run Ember --pictures <folder>`. With `--demo` instead, the real window opens on
 /// made-up music.
 enum DemoPictures {
-    enum State: CaseIterable { case ready, closed, surround, someOff, stereoOnly, simulated, boostHeld, warning, receiver, voices, compact, compactStereo }
+    enum State: CaseIterable { case ready, closed, surround, someOff, stereoOnly, simulated, boostHeld, warning, receiver, voices, compact, compactStereo, file }
 
     static func saveIfAsked() -> Bool {
         guard let i = CommandLine.arguments.firstIndex(of: "--pictures"), CommandLine.arguments.count > i + 1 else { return false }
@@ -51,7 +51,7 @@ extension Player {
                               .rearLeft: 0.04, .rearRight: 0.05]
         demo.music.picture = ProcessInfo.processInfo.environment["DEMO_ARTWORK"].flatMap { try? Data(contentsOf: URL(filePath: $0)) }
         switch state {
-        case .surround, .voices, .compact: break
+        case .surround, .voices, .compact, .file: break
         case .ready: demo.music.now.isPlaying = false
         case .closed: demo.music.isAvailable = false; demo.music.canOpen = false
         case .stereoOnly, .compactStereo: demo.music.sendsSurround = false
@@ -69,6 +69,7 @@ extension Player {
         if state == .boostHeld { player.boost = 20 }
         if state == .stereoOnly || state == .compactStereo { player.spreadsStereo = false }
         player.start()
+        if state == .file { player.open([URL(filePath: "/Songs/Concert Recording 5.1.ac3")]) }
         return player
     }
 }

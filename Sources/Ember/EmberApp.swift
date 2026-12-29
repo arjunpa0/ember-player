@@ -19,7 +19,7 @@ struct EmberApp: App {
         SwiftUI.Settings { EmptyView() }
             .commands {
                 CommandGroup(replacing: .appSettings) {}
-                PlaybackCommands(player: delegate.player)
+                PlaybackCommands(player: delegate.player, chooseFiles: delegate.chooseFiles)
             }
     }
 }
@@ -59,21 +59,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
+    /// Files that were opened with Ember in the Finder, or dropped on it.
+    func application(_ application: NSApplication, open urls: [URL]) { player.open(urls.filter(\.isFileURL)) }
+
+    func chooseFiles() { menuBarItem?.chooseFiles() }
+
     func applicationWillTerminate(_ notification: Notification) { player.stop() }
 }
 
 /// The keyboard shortcuts, while the player is open.
 private struct PlaybackCommands: Commands {
     let player: Player
+    let chooseFiles: () -> Void
 
     var body: some Commands {
+        CommandGroup(replacing: .newItem) { Button("Open Files…", action: chooseFiles).keyboardShortcut("o") }
         CommandMenu("Playback") {
-            Button(player.isMusicPlaying ? "Pause" : "Play") { player.playOrPause() }.keyboardShortcut(.space, modifiers: [])
-            Button("Next Song") { Task { await player.music.send(.nextTrack) } }.keyboardShortcut(.rightArrow)
-            Button("Previous Song") { Task { await player.music.send(.previousTrack) } }.keyboardShortcut(.leftArrow)
+            Button(player.isPlaying ? "Pause" : "Play") { player.playOrPause() }.keyboardShortcut(.space, modifiers: [])
+            Button("Next Song") { player.goToNext() }.keyboardShortcut(.rightArrow)
+            Button("Previous Song") { player.goToPrevious() }.keyboardShortcut(.leftArrow)
             Divider()
-            Button("Forward 10 Seconds") { player.music.skip(by: 10) }.keyboardShortcut(.rightArrow, modifiers: [])
-            Button("Back 10 Seconds") { player.music.skip(by: -10) }.keyboardShortcut(.leftArrow, modifiers: [])
+            Button("Forward 10 Seconds") { player.skip(by: 10) }.keyboardShortcut(.rightArrow, modifiers: [])
+            Button("Back 10 Seconds") { player.skip(by: -10) }.keyboardShortcut(.leftArrow, modifiers: [])
             Divider()
             Button("Show Music App") { player.showMusicApp() }.keyboardShortcut("m", modifiers: [.command, .shift])
         }

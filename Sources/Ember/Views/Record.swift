@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// The song's picture on a record. Click it to see the Music app.
+/// The song's picture on a record. Click it to see where the song comes from.
 struct Record: View {
     let artwork: NSImage?
-    let showMusicApp: () -> Void
+    let name: String
+    let action: () -> Void
 
     var body: some View {
-        Button(action: showMusicApp) {
+        Button(action: action) {
             ZStack {
                 Circle().fill(Color.vinyl)
                 ForEach([(8.0, 0.15), (16, 0.1), (24, 0.15)], id: \.0) { inset, opacity in
@@ -23,7 +24,7 @@ struct Record: View {
             .contentShape(.circle)
         }
         .buttonStyle(PressableStyle())
-        .help("Show the Music app")
-        .accessibilityLabel("Show the Music app")
+        .help(name)
+        .accessibilityLabel(name)
     }
 }

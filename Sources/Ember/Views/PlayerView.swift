@@ -4,6 +4,7 @@ import SwiftUI
 /// leaves out the record and Boost.
 struct PlayerView: View {
     let player: Player
+    var chooseFiles: () -> Void = {}
     static let width: CGFloat = 420
 
     var body: some View {
@@ -23,12 +24,12 @@ struct PlayerView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     SongHeader(player: player)
-                    SeekBar(position: player.music.progress?.position ?? 0, duration: player.music.progress?.duration,
-                            seek: player.music.seek)
+                    SeekBar(position: player.progress?.position ?? 0, duration: player.progress?.duration, seek: player.seek)
                 }
                 if let notice = player.notice { NoticeView(notice: notice, apply: player.apply) }
                 HStack {
                     TransportButtons(player: player)
+                    FileButton(player: player, chooseFiles: chooseFiles)
                     Spacer(minLength: 16)
                     OutputButton(player: player)
                 }
@@ -64,7 +65,7 @@ private struct SongHeader: View {
             .lineLimit(1)
             Spacer(minLength: 0)
             if let kind = player.soundKind {
-                let isReal = kind == .realSurround
+                let isReal = kind.isReal
                 Button { isExplaining.toggle() } label: {
                     HStack(spacing: 4) {
                         Text(kind.label).signText()

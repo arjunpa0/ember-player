@@ -16,7 +16,7 @@ enum MenuBarIcon {
             guard let tag else { return true }
             let frame = NSRect(x: height + 4, y: 2.5, width: tagWidth, height: 13)
             let place = NSPoint(x: frame.minX + 4, y: frame.midY - font.capHeight / 2 + font.descender - 0.5)
-            if kind == .realSurround {
+            if kind?.isReal == true {
                 NSBezierPath(roundedRect: frame, xRadius: 3.5, yRadius: 3.5).fill()
                 // The words are cut out of the tag.
                 NSGraphicsContext.current?.compositingOperation = .destinationOut

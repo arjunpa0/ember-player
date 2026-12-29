@@ -32,6 +32,11 @@ public struct AudioFileInfo: Sendable {
 ///
 /// `@unchecked Sendable`: see `SoundDecoder`.
 public final class AudioFileDecoder: SoundDecoder, @unchecked Sendable {
+    /// The files to look for in a folder. Others may still work when they are opened by themselves.
+    public static let fileEndings: Set<String> = [
+        "ac3", "eac3", "ec3", "flac", "wav", "w64", "rf64", "bw64", "aif", "aiff", "aifc", "caf", "m4a", "mp4", "aac", "mp3", "ogg", "opus",
+    ]
+
     public let info: AudioFileInfo
     public let sampleRate: Double
     public let frameCount: Int

@@ -33,6 +33,7 @@ without a device.
 | --- | --- |
 | `SoundSource` | Anything that makes sound |
 | `LiveBuffer` | Music arrives by one clock and leaves by another; this evens it out |
+| `RecordedSound` | A file: decoded ahead of time by a thread of its own, played from any place |
 | `SurroundSpreader` | Simulated surround for stereo songs |
 | `Mixer` | Channels to speakers, turning speakers off, Boost, and a limiter |
 | `SpeakerTest` | The test sound |
@@ -45,6 +46,8 @@ without a device.
 | `DeviceList` | The connected outputs |
 | `AppCapture`, `AudioApp` | Listens to another app |
 | `SilentOutputRoute` | Borrows the Mac's output, and gives it back |
+| `AudioFileDecoder` | Reads sound files with macOS's own decoders |
+| `ChannelMap` | Which speaker each channel of a file is for |
 | `SpeakerOutput`, `AudioGraph` | Plays on a device: in 3D, on two speakers, or on many |
 | `CoreAudio/` | Small helpers for Core Audio's C functions |
 
@@ -55,7 +58,7 @@ changes (`MusicTrackObserver`), and reads its Dolby Atmos setting (`MusicSetting
 
 | Folder | |
 | --- | --- |
-| `Player/` | `Player` connects everything. `OutputPicker` knows where to play, `MusicFollower` what is playing, `PlayerStatus` what to say about it |
+| `Player/` | `Player` connects everything. `OutputPicker` knows where to play, `MusicFollower` what is playing, `FileQueue` which files the listener opened, `PlayerStatus` what to say about it |
 | `Views/` | One file for each part of the player |
 | `Design/` | Colors, text styles and icons |
 | `Demo/` | A made-up Mac and Music app, for tests and pictures. Not in the finished app |
@@ -79,6 +82,20 @@ alert sounds from switching anything.
 The Play button does steps 1 to 4 first and then tells Music to play, so Music isn't heard by itself
 for a moment. The Pause button only pauses Music.
 
+## What happens when a file plays
+
+1. `FileQueue` opens the first file that can be played. If none can, whatever plays goes on.
+2. `Player` pauses Music and gives the Mac's output back. Files don't need the silent output: their
+   channels come straight from the decoder.
+3. `ChannelMap` puts every channel on its speaker, as stereo, 5.1 or 7.1. Channels for speakers above the
+   listener go to the nearest ones.
+4. The sound goes through `Mixer` to the chosen device, and through `SurroundSpreader` if it is stereo.
+
+Whichever started last is heard. When Music plays again, the file closes.
+
+macOS can't decode DTS. `AudioFileDecoder` recognises it, also inside a WAV file, and says so. A decoder for
+it would be another `SoundDecoder`; nothing after it has to change.
+
 ## Services
 
 `Player` never touches the Mac or Music directly. It uses a few small protocols in
@@ -91,6 +108,7 @@ your headphones.
 - The app runs on the main thread.
 - Audio threads call `render` and `write` in SurroundEngine. That code must never wait or ask for
   memory, or the sound crackles. It shares values with the main thread through atomics.
+- Each file has a decoding thread. It fills a buffer that the audio thread empties, and ends with the file.
 - Questions to Music run in the background, because Music can take a while to answer.
 
 ## Rules worth keeping
@@ -108,6 +126,7 @@ your headphones.
 | Move a speaker in the player | `place` in `Views/SpeakerRing.swift` |
 | Change how stereo is spread | `SurroundSpreader.swift` |
 | Support another speaker layout | `Speaker.swift`, `MixMatrix.swift` |
+| Play another kind of file | A new `SoundDecoder`, used in `MacSoundFiles` in `LiveServices.swift` |
 | Listen to another app | `AudioApp`, and a new `MusicApp` in `LiveServices.swift` |
 
 ## Pictures of the player

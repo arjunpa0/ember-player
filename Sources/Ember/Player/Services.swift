@@ -9,6 +9,7 @@ struct Services {
     let devices: any SoundDevices
     let route: any SurroundRoute
     let music: any MusicApp
+    let files: any SoundFiles
 }
 
 /// The speakers and headphones connected to the Mac.
@@ -50,6 +51,36 @@ protocol SurroundRoute: AnyObject {
     func macOutputID() -> String?
     /// Passes the volume keys on to the device that is heard.
     func passOnVolume(to deviceID: String)
+}
+
+/// The listener's own sound files.
+protocol SoundFiles {
+    /// These files, and the sound files in these folders.
+    func soundFiles(in urls: [URL]) async -> [URL]
+    /// Throws an error that says in words what is wrong with the file.
+    func open(_ url: URL) async throws -> SoundFile
+}
+
+/// A sound file that is ready to be played.
+struct SoundFile {
+    let title: String
+    let artist: String?
+    let artwork: Data?
+    /// The kind of file, such as "Dolby Digital".
+    let format: String
+    /// The speakers it was made for, such as "5.1".
+    let channels: String
+    let sound: any SeekableSound
+}
+
+/// Sound that can be played from any place.
+nonisolated protocol SeekableSound: SoundSource {
+    var position: Int { get }
+    var frameCount: Int { get }
+    var isFinished: Bool { get }
+    /// Not all of it could be decoded.
+    var hasFailed: Bool { get }
+    func seek(to frame: Int)
 }
 
 /// The Music app.

@@ -10,6 +10,24 @@
 <key>CFBundleVersion</key><string>26</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>LSUIElement</key><true/>
+<key>CFBundleDocumentTypes</key><array><dict>
+  <key>CFBundleTypeName</key><string>Sound file</string>
+  <key>CFBundleTypeRole</key><string>Viewer</string>
+  <key>LSHandlerRank</key><string>Alternate</string>
+  <key>LSItemContentTypes</key><array>
+    <string>public.ac3-audio</string>
+    <string>public.enhanced-ac3-audio</string>
+    <string>org.xiph.flac</string>
+    <string>org.xiph.ogg-audio</string>
+    <string>com.microsoft.waveform-audio</string>
+    <string>com.sony.wave64</string>
+    <string>public.aiff-audio</string>
+    <string>com.apple.coreaudio-format</string>
+    <string>com.apple.m4a-audio</string>
+    <string>public.aac-audio</string>
+    <string>public.mp3</string>
+  </array>
+</dict></array>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSAppleEventsUsageDescription</key><string>Ember shows the song that Music plays, with its picture, and lets you play, pause, skip and move within it from here.</string>
 <key>NSAudioCaptureUsageDescription</key><string>Ember listens to the Music app so it can play your Apple Music songs on the speakers or headphones you choose. Nothing is recorded or saved.</string>

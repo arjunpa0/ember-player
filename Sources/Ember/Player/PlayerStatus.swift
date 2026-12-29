@@ -3,12 +3,15 @@ import SurroundCore
 /// What the window says about the sound. It is always honest: stereo that is spread over more
 /// speakers is called simulated, never surround.
 extension Player {
-    enum SoundKind {
+    enum SoundKind: Hashable {
         case realSurround, simulatedSurround, stereo
+        /// A file with sound of its own for more than left and right, such as "5.1" or "7.1".
+        case surroundFile(String)
 
         var label: String {
             switch self {
             case .realSurround: "5.1 Atmos"
+            case .surroundFile(let channels): channels
             case .simulatedSurround: "Simulated"
             case .stereo: "Stereo"
             }
@@ -16,6 +19,14 @@ extension Player {
 
         /// For the menu bar, where there is little room.
         var shortLabel: String { self == .realSurround ? "5.1" : label }
+
+        /// Every speaker has sound that was made for it.
+        var isReal: Bool {
+            switch self {
+            case .realSurround, .surroundFile: true
+            case .simulatedSurround, .stereo: false
+            }
+        }
     }
 
     /// A message that asks for the listener's attention.
@@ -33,13 +44,16 @@ extension Player {
     /// `nil` until music is heard, and it is certain what it is.
     var soundKind: SoundKind? {
         guard activity == .playing, hearsMusic, isSoundKnown else { return nil }
+        if isRealSurround, let file = files.current { return .surroundFile(file.channels) }
         return isRealSurround ? .realSurround : isSpreading ? .simulatedSurround : .stereo
     }
 
     /// The whole story behind `soundKind`.
     var soundExplanation: String {
         guard let kind = soundKind, let output = outputs.output else { return "" }
+        if let file = files.current { return explanation(of: file, as: kind, on: output) }
         switch kind {
+        case .surroundFile: return ""
         case .realSurround:
             return output.explanation(for: .surround51, called: "The song's real Dolby Atmos mix from Apple Music, in 5.1")
                 + ". When another app plays, the song changes to stereo, so that you hear both."
@@ -51,18 +65,29 @@ extension Player {
         }
     }
 
+    private func explanation(of file: SoundFile, as kind: SoundKind, on output: ResolvedOutput) -> String {
+        switch kind {
+        case .realSurround, .surroundFile:
+            output.explanation(for: file.sound.layout, called: "The file's own \(file.channels) sound (\(file.format))") + "."
+        case .simulatedSurround: "Simulated surround from a \(file.channels.lowercased()) file\(output.manner)."
+        case .stereo: output.explanation(for: .stereo, called: "\(file.channels) (\(file.format))") + "."
+        }
+    }
+
     /// Why only left and right are there, on an output that could play more.
     var stereoReason: String? {
         guard isPlainStereo, canSpread else { return nil }
+        if let file = files.current { return "This file is only \(file.channels.lowercased())" }
         if makesWay { return "In stereo while another app plays" }
         if !canGetRealSurround { return "5.1 needs the surround output from Ember's installer" }
         if !wantsRealSurround { return "Real surround is off in the output settings" }
         return "Music sends this song without Dolby Atmos"
     }
 
-    var title: String { music.track?.title ?? "Apple Music" }
+    var title: String { files.current?.title ?? music.track?.title ?? "Apple Music" }
 
     var subtitle: String {
+        if let file = files.current { return file.artist ?? "\(file.format), \(file.channels)" }
         if isOpeningMusic { return "Opening Music…" }
         if activity == .connecting { return "Connecting to Music…" }
         if let artist = music.track?.artist { return artist }
@@ -72,6 +97,7 @@ extension Player {
 
     var notice: Notice? {
         if let problem { return Notice(text: problem) }
+        if files.current != nil { return needsSpreading ? stereoNotice : nil }
         if !services.music.isAvailable, music.isPlaying == nil, !music.isDenied, !isOpeningMusic {
             return Notice(text: "Music isn't open. Songs you play there are heard here.", isWarning: false, remedy: .openMusic)
         }
@@ -84,14 +110,16 @@ extension Player {
         if makesWay, activity == .playing {
             return Notice(text: "Another app is playing, so this song is in stereo for now. Surround returns when the other app stops.", isWarning: false)
         }
-        if needsSpreading {
-            return Notice(text: "This song is only stereo, and Left and Right are off. Turn them on, or spread the song over all speakers.",
-                          remedy: .spreadStereo)
-        }
+        if needsSpreading { return stereoNotice }
         if hearsMusic, isSoundKnown, !isRealSurround, wantsRealSurround, canGetRealSurround, services.music.forcesHeadphoneMix {
             return Notice(text: "Music is sending a headphone mix. Set Music › Settings › Playback › Dolby Atmos to Automatic.")
         }
         return nil
+    }
+
+    private var stereoNotice: Notice {
+        Notice(text: "This song is only stereo, and Left and Right are off. Turn them on, or spread the song over all speakers.",
+               remedy: .spreadStereo)
     }
 
     func apply(_ remedy: Notice.Remedy) {

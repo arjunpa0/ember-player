@@ -22,6 +22,7 @@ Hear how a song is built. Ember takes the six channels in Apple Music's Dolby At
 - **Stereo songs stay stereo,** with only the left and right speakers. Or let Ember spread them over all speakers, labelled "Simulated".
 - **Boost** for quiet speakers, which holds itself back before it gets too loud.
 - **Connected to Music by itself.** Open the app, and whatever Music plays is heard through it.
+- **Your own files, too.** Open 5.1, 7.1 and stereo files or whole folders with the folder button, or drop them on Ember's icon: Dolby Digital (`.ac3`, `.eac3`), FLAC, Apple Lossless, AAC, WAV and more. Not DTS yet.
 - **In the menu bar.** Click Ember's icon at the top of the screen to open the player, and anywhere else to close it. The tag beside it says what you hear: "5.1", "Stereo" or "Simulated". The arrow in the corner makes the player small. It can open by itself when you log in.
 - **Music's controls:** play, pause, skip, seek, and the song's picture.
 
@@ -36,7 +37,7 @@ The label beside the song always tells you which kind of sound you hear. Click i
 
 ## Install
 
-You need a Mac with macOS 15 or later and the Music app.
+You need a Mac with macOS 15 or later, and the Music app for Apple Music.
 
 1. Download the `.pkg` file from the [latest release](https://github.com/arjunpa0/ember-player/releases/latest) and open it.
 2. macOS will say that it can't check the file, because it isn't registered with Apple. To open it anyway, go to
@@ -94,6 +95,7 @@ flowchart LR
     Music[Music app] -->|5.1, through the silent output| Capture
     Music -->|or stereo| Capture
     Capture --> Spreader[Spreader<br>stereo songs only]
+    Files[Your files] --> Spreader
     Spreader --> Mixer[Mixer<br>speakers on/off, Boost]
     Mixer --> H[Headphones, in 3D]
     Mixer --> S[Two speakers]

@@ -11,6 +11,12 @@ import SurroundEngine
 ///
 /// It connects by itself whenever Music plays, and lets go a few seconds after Music pauses, so that
 /// other apps can be heard again. When another app plays meanwhile, real surround makes way for it.
+///
+/// The listener can also open files of their own. `files` has the one that plays instead of Music:
+///
+///     file → spreader (stereo files only) → speakers
+///
+/// Whichever started last is heard: a file pauses Music, and Music ends the file.
 @Observable
 final class Player {
     enum Activity {
@@ -24,6 +30,7 @@ final class Player {
 
     let outputs: OutputPicker
     let music: MusicFollower
+    let files: FileQueue
 
     private(set) var activity = Activity.stopped
     /// Something went wrong, in words for the listener.
@@ -74,6 +81,9 @@ final class Player {
     private var playback: (any Playback)?
     private var test: SpeakerTest?
     private var starting: Task<Void, Never>?
+    private var opening: Task<Void, Never>?
+    /// Music has paused since the file was opened, so when it plays again, the listener wants it.
+    private var hasMusicPaused = false
     /// Something went wrong, so don't connect again until the listener presses Play.
     private var waitsForListener = false
     private var pausedSince: ContinuousClock.Instant?
@@ -92,6 +102,7 @@ final class Player {
         self.settings = settings
         outputs = OutputPicker(services, settings: settings)
         music = MusicFollower(services.music)
+        files = FileQueue(services.files)
         wantsRealSurround = settings.wantsRealSurround
         spreadsStereo = settings.spreadsStereo
         tracksHead = settings.tracksHead
@@ -115,7 +126,8 @@ final class Player {
     /// Opens Music if needed, and follows it from now on. Called when the app opens.
     func start() {
         Task {
-            if !services.music.isAvailable { await openMusic(inFront: false) }
+            // Not when Ember was opened to play a file.
+            if !services.music.isAvailable, opening == nil { await openMusic(inFront: false) }
             music.start()
         }
     }
@@ -133,9 +145,13 @@ final class Player {
     /// Whether Music plays. Without permission to ask, having its output open is the best sign.
     var isMusicPlaying: Bool { music.isPlaying ?? services.music.isUsingSound }
 
-    /// Plays or pauses the song in the Music app, and nothing else.
+    /// Plays or pauses the file, or the song in the Music app, and nothing else.
     func playOrPause() {
         starting?.cancel()
+        if files.current != nil {
+            if files.isPlaying { pauseFile() } else { playFile() }
+            return
+        }
         if isMusicPlaying {
             Task { await music.send(.pause) }
             return
@@ -160,6 +176,10 @@ final class Player {
 
     /// Connects when Music plays, and lets go a while after it stopped.
     private func followMusic() {
+        if files.current != nil {
+            if !isMusicPlaying { hasMusicPaused = true } else if hasMusicPaused { closeFile() }
+            return
+        }
         guard services.music.isAvailable else {
             if stream != nil || connecting != nil { stop() }
             return
@@ -235,21 +255,25 @@ final class Player {
     }
 
     private func playStream(_ stream: any MusicStream) {
-        var source: any SoundSource = stream.buffer
+        play(stream.buffer, maySpread: true)
+        guard activity == .playing else {
+            waitsForListener = true
+            return endStream()
+        }
+        if let output = outputs.output { services.route.passOnVolume(to: output.device.id) }
+    }
+
+    private func play(_ sound: any SoundSource, maySpread: Bool) {
+        var source = sound
         var spreader: SurroundSpreader?
-        if canSpread, let mode = outputs.output?.mode {
+        if maySpread, canSpread, let mode = outputs.output?.mode {
             let new = SurroundSpreader(source, hasSubwoofer: mode != .mixdown && mode.mixLayout.contains(.subwoofer), isEnabled: spreadsStereo)
             new.clearsSurrounds = areSurroundsAlone
             source = new
             spreader = new
         }
         start(source, as: .playing)
-        guard activity == .playing else {
-            waitsForListener = true
-            return endStream()
-        }
-        self.spreader = spreader
-        if let output = outputs.output { services.route.passOnVolume(to: output.device.id) }
+        if activity == .playing { self.spreader = spreader }
     }
 
     private func endStream() {
@@ -258,6 +282,10 @@ final class Player {
         stream?.stop()
         stream = nil
         services.route.end()
+        forgetSound()
+    }
+
+    private func forgetSound() {
         hearsNothing = false
         hearsMusic = false
         isRealSurround = false
@@ -285,6 +313,108 @@ final class Player {
         connect(to: services.route.isActive ? services.route.prepare() : nil)
     }
 
+    // MARK: Files
+
+    /// Plays these files, or the sound files in these folders, one after another.
+    func open(_ urls: [URL]) {
+        opening?.cancel()
+        opening = Task {
+            let hadFile = files.current != nil
+            let isOpen = await files.open(urls)
+            guard !Task.isCancelled else { return }
+            opening = nil
+            guard isOpen else { return problem = files.problem }
+            if !hadFile { await leaveMusic() }
+            playFile()
+        }
+    }
+
+    /// Goes back to the Music app.
+    func closeFile() {
+        opening?.cancel()
+        silence()
+        files.close()
+        forgetSound()
+        problem = nil
+        followMusic()
+    }
+
+    private func leaveMusic() async {
+        starting?.cancel()
+        hasMusicPaused = false
+        // Before letting go, or Music would play out loud by itself for a moment.
+        if isMusicPlaying { await music.send(.pause) }
+        stop()
+    }
+
+    private func playFile() {
+        guard let sound = files.current?.sound else { return }
+        if sound.isFinished { files.seek(to: 0) }
+        isSoundKnown = true
+        hearsMusic = true
+        isRealSurround = sound.layout != .stereo
+        isSongStereo = !isRealSurround
+        play(sound, maySpread: isSongStereo)
+        files.isPlaying = activity == .playing
+        if files.isPlaying { problem = files.problem }
+    }
+
+    private func pauseFile() {
+        files.isPlaying = false
+        silence()
+    }
+
+    private func moveFile(by step: Int) {
+        opening?.cancel()
+        opening = Task {
+            let isOpen = await files.move(by: step)
+            guard !Task.isCancelled else { return }
+            opening = nil
+            if isOpen { playFile() } else if let problem = files.problem { self.problem = problem }
+        }
+    }
+
+    private func updateFile(_ sound: any SeekableSound) {
+        guard opening == nil else { return }
+        if updates % 5 == 0 { files.updateProgress() }
+        guard sound.isFinished else { return }
+        if files.hasNext { return moveFile(by: 1) }
+        pauseFile()
+        files.seek(to: 0)
+        if sound.hasFailed { problem = "The rest of this file is damaged, so it ended early." }
+    }
+
+    // MARK: What the buttons do, for a file or for Music
+
+    var isPlaying: Bool { files.current != nil ? files.isPlaying : isMusicPlaying }
+    var progress: MusicProgress? { files.current != nil ? files.progress : music.progress }
+    var artwork: NSImage? { files.current != nil ? files.artwork : music.artwork }
+    var canGoToNext: Bool { files.current != nil ? files.hasNext : music.isPlaying != nil }
+    var canGoToPrevious: Bool { files.current != nil || music.isPlaying != nil }
+
+    func goToNext() {
+        if files.current == nil { Task { await music.send(.nextTrack) } } else if files.hasNext { moveFile(by: 1) }
+    }
+
+    /// Back to the beginning first, as in the Music app.
+    func goToPrevious() {
+        if files.current == nil {
+            Task { await music.send(.previousTrack) }
+        } else if (files.progress?.position ?? 0) > 3 || !files.hasPrevious {
+            files.seek(to: 0)
+        } else {
+            moveFile(by: -1)
+        }
+    }
+
+    func seek(to seconds: Double) { if files.current != nil { files.seek(to: seconds) } else { music.seek(to: seconds) } }
+    func skip(by seconds: Double) { seek(to: (progress?.position ?? 0) + seconds) }
+
+    /// The Music app, or the file in the Finder.
+    func showSource() {
+        if let url = files.url { NSWorkspace.shared.activateFileViewerSelecting([url]) } else { showMusicApp() }
+    }
+
     // MARK: Surround
 
     /// Real surround needs the silent output, and takes over the Mac's output while it plays.
@@ -293,7 +423,7 @@ final class Player {
     var wantsRealSurround: Bool {
         didSet {
             settings.wantsRealSurround = wantsRealSurround
-            guard activity == .playing || activity == .connecting else { return }
+            guard files.current == nil, activity == .playing || activity == .connecting else { return }
             silence()
             listen()
         }
@@ -314,7 +444,7 @@ final class Player {
     var isPlainStereo: Bool { isSongStereo && !(canSpread && spreadsStereo) }
     /// Left and right are off, and a stereo song has nothing else.
     var needsSpreading: Bool {
-        activity == .playing && hearsMusic && isMusicPlaying && canSpread && isPlainStereo
+        activity == .playing && hearsMusic && isPlaying && canSpread && isPlainStereo
             && mutedSpeakers.isSuperset(of: [.left, .right])
     }
     /// What is heard now is simulated.
@@ -408,7 +538,7 @@ final class Player {
 
     func stopTest() {
         silence()
-        followMusic()
+        if files.isPlaying { playFile() } else { followMusic() }
     }
 
     // MARK: Output
@@ -452,18 +582,22 @@ final class Player {
     private func restartOutput() {
         switch activity {
         case .stopped, .connecting: break
-        case .playing: listen()
+        case .playing: playAgain()
         case .testingSpeakers: stopTest()  // it was made for the old output
         }
     }
+
+    /// The same sound, on the output as it is now.
+    private func playAgain() { if files.current != nil { playFile() } else { listen() } }
 
     private func pauseBecauseLost(_ headphones: OutputDevice) {
         guard activity == .playing || activity == .testingSpeakers else { return }
         // Keeps the stream for now: letting go would let Music play out loud by itself.
         silence()
-        guard stream != nil else { return }
-        waitsForListener = true
+        guard stream != nil || files.isPlaying else { return }
         problem = "\(headphones.name) disconnected. Press Play to continue on another output."
+        if files.current != nil { return files.isPlaying = false }
+        waitsForListener = true
         Task { await music.send(.pause) }
     }
 
@@ -475,7 +609,7 @@ final class Player {
             guard let interrupted, playback === interrupted else { return }
             outputs.refresh()
             guard playback === interrupted, !interrupted.isRunning else { return }
-            if activity == .playing { listen() } else { stopTest() }
+            if activity == .playing { playAgain() } else { stopTest() }
         }
     }
 
@@ -495,11 +629,17 @@ final class Player {
             return
         }
         meter.noteSound(on: playback.takeSounding(), of: speakers)
-        hearsMusic = stream?.buffer.hasHeardSound ?? false
-        noteKindOfSong()
+        if files.current == nil {
+            hearsMusic = stream?.buffer.hasHeardSound ?? false
+            noteKindOfSong()
+        }
         let applied = (20 * log10(Double(playback.appliedBoost))).rounded()
         if applied != appliedBoost { appliedBoost = applied }
-        if updates % SpeakerMeter.updatesPerSecond == 0 { checkStream() }
+        if let sound = files.current?.sound {
+            updateFile(sound)
+        } else if updates % SpeakerMeter.updatesPerSecond == 0 {
+            checkStream()
+        }
     }
 
     /// Surround counts at once. Stereo has to last a moment, or a surround song that begins with

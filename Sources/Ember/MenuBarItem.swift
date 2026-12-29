@@ -1,7 +1,10 @@
 import AppKit
+import MacAudio
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// Ember's icon in the menu bar. A click opens the player below it, a right click a short menu.
+/// Ember's icon in the menu bar. A click opens the player below it, a right click a short menu, and
+/// files that are dropped on it are played.
 final class MenuBarItem: NSObject {
     private let player: Player
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -12,7 +15,7 @@ final class MenuBarItem: NSObject {
         self.player = player
         super.init()
 
-        let content = NSHostingController(rootView: PlayerView(player: player)
+        let content = NSHostingController(rootView: PlayerView(player: player, chooseFiles: { [weak self] in self?.chooseFiles() })
             // Larger than the player, so it also colors the arrow.
             .background { Color.panel.scaleEffect(1.5) })
         content.sizingOptions = .preferredContentSize
@@ -20,6 +23,8 @@ final class MenuBarItem: NSObject {
         popover.behavior = .transient
 
         followSoundKind()
+        item.button?.window?.registerForDraggedTypes([.fileURL])
+        item.button?.window?.delegate = self
         item.button?.target = self
         item.button?.action = #selector(clicked)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -49,6 +54,22 @@ final class MenuBarItem: NSObject {
         window?.makeFirstResponder(nil)
     }
 
+    /// Asks for files or folders, and plays them.
+    @objc func chooseFiles() {
+        popover.performClose(nil)
+        NSApp.activate()
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = true
+        // DTS and some others have no type of their own in macOS.
+        panel.allowedContentTypes = [.audio, .mpeg4Movie] + AudioFileDecoder.fileEndings.union(["dts"]).compactMap { UTType(filenameExtension: $0) }
+        panel.message = "Choose sound files, or folders with sound files."
+        panel.prompt = "Play"
+        guard panel.runModal() == .OK else { return }
+        player.open(panel.urls)
+        open()
+    }
+
     @objc private func clicked() {
         let event = NSApp.currentEvent
         if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
@@ -63,8 +84,11 @@ final class MenuBarItem: NSObject {
 
     private func showMenu() {
         let menu = NSMenu()
-        menu.addItem(entry(player.isMusicPlaying ? "Pause" : "Play", #selector(playOrPause)))
+        menu.addItem(entry(player.isPlaying ? "Pause" : "Play", #selector(playOrPause)))
         menu.addItem(entry("Next Song", #selector(nextSong)))
+        menu.addItem(.separator())
+        menu.addItem(entry("Open Files…", #selector(chooseFiles)))
+        if player.files.current != nil { menu.addItem(entry("Back to Apple Music", #selector(closeFile))) }
         menu.addItem(entry("Show Music App", #selector(showMusicApp)))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Ember", action: #selector(NSApplication.terminate), keyEquivalent: "q"))
@@ -81,6 +105,23 @@ final class MenuBarItem: NSObject {
     }
 
     @objc private func playOrPause() { player.playOrPause() }
-    @objc private func nextSong() { Task { await player.music.send(.nextTrack) } }
+    @objc private func nextSong() { player.goToNext() }
+    @objc private func closeFile() { player.closeFile() }
     @objc private func showMusicApp() { player.showMusicApp() }
+}
+
+extension MenuBarItem: NSWindowDelegate, NSDraggingDestination {
+    func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation { files(in: sender).isEmpty ? [] : .copy }
+
+    func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        let files = files(in: sender)
+        guard !files.isEmpty else { return false }
+        player.open(files)
+        open()
+        return true
+    }
+
+    private func files(in drag: any NSDraggingInfo) -> [URL] {
+        drag.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
 }

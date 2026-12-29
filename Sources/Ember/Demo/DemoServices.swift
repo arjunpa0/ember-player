@@ -10,6 +10,7 @@ final class DemoServices {
     let devices = DemoDevices()
     let route = DemoRoute()
     let music = DemoMusic()
+    let files = DemoFiles()
     /// Everything that happened, in order.
     private(set) var log: [String] = []
 
@@ -18,9 +19,10 @@ final class DemoServices {
         devices.note = note
         route.note = note
         music.note = note
+        files.note = note
     }
 
-    var all: Services { Services(devices: devices, route: route, music: music) }
+    var all: Services { Services(devices: devices, route: route, music: music, files: files) }
 }
 
 extension OutputDevice {
@@ -170,6 +172,34 @@ final class DemoMusic: MusicApp {
         self.isAvailable = isAvailable
         onAvailability()
     }
+}
+
+/// Files whose name says what is in them: "Song 5.1.ac3", "Song Stereo.flac". Others can't be opened.
+final class DemoFiles: SoundFiles {
+    var note: (String) -> Void = { _ in }
+    private(set) var sound: DemoSound?
+
+    func soundFiles(in urls: [URL]) async -> [URL] { urls }
+
+    func open(_ url: URL) async throws -> SoundFile {
+        let name = url.deletingPathExtension().lastPathComponent
+        guard let channels = ["5.1", "7.1", "Stereo"].first(where: name.hasSuffix) else { throw CocoaError(.fileReadCorruptFile) }
+        note("open \(name)")
+        let sound = DemoSound(channels == "5.1" ? .surround51 : channels == "7.1" ? .surround71 : .stereo)
+        self.sound = sound
+        return SoundFile(title: name, artist: nil, artwork: nil, format: "Dolby Digital", channels: channels, sound: sound)
+    }
+}
+
+/// `@unchecked Sendable`: nothing plays it, so only the main thread uses it.
+nonisolated final class DemoSound: SeekableSound, @unchecked Sendable {
+    let layout: SpeakerLayout
+    let sampleRate = 48_000.0, frameCount = 48_000 * 200
+    var position = 0, isFinished = false, hasFailed = false
+
+    init(_ layout: SpeakerLayout) { self.layout = layout }
+    func seek(to frame: Int) { position = min(frame, frameCount); isFinished = false }
+    func render(_ count: Int, into channels: ChannelBuffers) {}
 }
 
 final class DemoStream: MusicStream {
