@@ -4,9 +4,9 @@
 
 <h1 align="center">Ember</h1>
 
-<p align="center"><strong>Hear the layers of your Apple Music songs, speaker by speaker</strong></p>
+<p align="center"><strong>Hear how Dolby Atmos songs are mixed, speaker by speaker</strong></p>
 
-Ember is a small Mac app that plays the Music app through a room of speakers you can switch on and off one by one, on any headphones or speakers.
+Hear how a song is built. Ember takes the six channels in Apple Music's Dolby Atmos songs and places them around you, on headphones, two speakers or a full surround system. Solo any channel, focus on the voices or the echoes, and always see whether you're hearing real 5.1, stereo or a simulation. Free and open source for Mac.
 
 ## What it does
 
@@ -17,7 +17,7 @@ Ember is a small Mac app that plays the Music app through a room of speakers you
 - **Stereo songs stay stereo,** with only the left and right speakers. Or let Ember spread them over all speakers, labelled "Simulated".
 - **Boost** for quiet speakers, which holds itself back before it gets too loud.
 - **Connected to Music by itself.** Open the app, and whatever Music plays is heard through it.
-- **In the menu bar.** Click the record at the top of the screen to open the player, and anywhere else to close it. The tag beside it says what you hear: "5.1", "Stereo" or "Simulated". The arrow in the corner makes the player small. It can open by itself when you log in.
+- **In the menu bar.** Click Ember's icon at the top of the screen to open the player, and anywhere else to close it. The tag beside it says what you hear: "5.1", "Stereo" or "Simulated". The arrow in the corner makes the player small. It can open by itself when you log in.
 - **Music's controls:** play, pause, skip, seek, and the song's picture.
 
 ## What it can't do
@@ -37,7 +37,7 @@ You need a Mac with macOS 15 or later and the Music app.
 2. macOS will say that it can't check the file, because it isn't registered with Apple. To open it anyway, go to
    **System Settings › Privacy & Security**, scroll down, and click **Open Anyway**.
 3. Follow the steps. All sound on your Mac stops for a moment at the end.
-4. Open **Ember** from your Applications folder. It has no Dock icon: look for the small record in the menu bar.
+4. Open **Ember** from your Applications folder. It has no Dock icon: look for its icon in the menu bar.
 5. In Music, set **Settings › Playback › Dolby Atmos** to **Automatic**, for songs in real surround.
 
 ### The surround output
