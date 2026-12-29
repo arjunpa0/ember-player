@@ -21,6 +21,7 @@ final class MenuBarItem: NSObject {
         content.sizingOptions = .preferredContentSize
         popover.contentViewController = content
         popover.behavior = .transient
+        popover.delegate = self
 
         followSoundKind()
         item.button?.window?.registerForDraggedTypes([.fileURL])
@@ -32,11 +33,18 @@ final class MenuBarItem: NSObject {
 
     /// Keeps the tag beside the icon up to date.
     private func followSoundKind() {
-        let kind = withObservationTracking { player.soundKind } onChange: { [weak self] in
+        withObservationTracking { _ = player.soundKind } onChange: { [weak self] in
             // Called just before the change, so look again right after it.
             Task { @MainActor in self?.followSoundKind() }
         }
-        guard item.button?.image == nil || kind != shownKind else { return }
+        showSoundKind()
+    }
+
+    /// Not while the player is open: another tag makes the icon wider or narrower, and the player would
+    /// move along with it. The player says what is heard, too.
+    private func showSoundKind() {
+        let kind = player.soundKind
+        guard item.button?.image == nil || (kind != shownKind && !popover.isShown) else { return }
         shownKind = kind
         item.button?.image = MenuBarIcon.image(for: kind)
         item.button?.toolTip = kind.map { "Ember: \($0.label)" } ?? "Ember"
@@ -114,6 +122,10 @@ final class MenuBarItem: NSObject {
     @objc private func useFiles() { player.use(.files); open() }
     @objc private func openFolder() { chooseFiles(.replacing) }
     @objc private func showMusicApp() { player.showMusicApp() }
+}
+
+extension MenuBarItem: NSPopoverDelegate {
+    func popoverDidClose(_ notification: Notification) { showSoundKind() }
 }
 
 extension MenuBarItem: NSWindowDelegate, NSDraggingDestination {
