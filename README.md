@@ -34,6 +34,20 @@ Hear how a song is built. Ember takes the six channels in Apple Music's Dolby At
 
 The label beside the song always tells you which kind of sound you hear. Click it for the details.
 
+## What's next
+
+**Your own files** · *in progress*
+
+Ember is learning to play the surround music you already have. Choose a folder, and your songs become a playlist: Dolby Digital, DTS, FLAC and more, in 5.1, 7.1 or stereo. Turn a speaker off, hear one alone, or listen to only the echoes, just as with Apple Music.
+
+It isn't in the download yet. Follow the progress, or build it yourself, on the [`local-files` branch](https://github.com/arjunpa0/ember-player/tree/local-files).
+
+**Ember for Windows** · *planned*
+
+Ember is only for Mac today. A Windows version is planned, starting with your own surround files.
+
+Have a song that doesn't sound right, or an idea for what should come next? [Tell me on GitHub](https://github.com/arjunpa0/ember-player/issues).
+
 ## Install
 
 You need a Mac with macOS 15 or later and the Music app.
