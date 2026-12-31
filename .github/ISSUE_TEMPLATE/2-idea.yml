@@ -1,0 +1,21 @@
+name: An idea
+description: Something Ember could do, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to do?
+      description: Describe what you want to hear or do, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+      description: Sketches and examples from other apps are welcome.
+  - type: input
+    id: setup
+    attributes:
+      label: What do you listen on?
+      placeholder: AirPods Pro, two speakers, a 5.1 receiver…

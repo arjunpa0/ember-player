@@ -1,0 +1,64 @@
+name: Something is wrong
+description: Ember doesn't work as it should, or a song sounds wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for telling us. [Troubleshooting](https://github.com/arjunpa0/ember-player/blob/main/docs/TROUBLESHOOTING.md) solves the most common problems.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect instead? A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      placeholder: |
+        1. Play a song in Music
+        2. Double-click the center speaker
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: song
+    attributes:
+      label: Which song?
+      description: The title and artist, or a link to it on Apple Music. Please don't attach the song itself.
+  - type: dropdown
+    id: label
+    attributes:
+      label: What does the label beside the song say?
+      options:
+        - 5.1 Atmos
+        - Stereo
+        - Simulated
+        - No label
+        - I don't know
+    validations:
+      required: true
+  - type: input
+    id: output
+    attributes:
+      label: What are you listening on?
+      placeholder: AirPods Pro, MacBook Pro speakers, a 5.1 receiver over HDMI…
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Ember version
+      description: In Finder, select Ember in Applications and press Command-I.
+      placeholder: 1.0.1
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac and macOS version
+      description: Apple menu › About This Mac. Leave out the serial number.
+      placeholder: MacBook Air M2, macOS 15.3
+    validations:
+      required: true

@@ -126,6 +126,16 @@ The code is plain Swift without other packages, in five small parts:
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how they fit together, and where to change what.
 
+## Docs
+
+- [Using Ember](docs/GUIDE.md): every control in the player
+- [Troubleshooting](docs/TROUBLESHOOTING.md): no sound, only stereo, or a missing permission
+- [How Ember is built](docs/ARCHITECTURE.md): the parts, and where to change what
+
+## Contribute
+
+Reports, ideas and code are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to start.
+
 ## Develop
 
 Run the tests. They need no speakers, no permissions and no Music app:
@@ -156,7 +166,7 @@ I recommend [Spatial Audio Finder](https://bendodson.com/projects/spatial-audio-
 
 *Harris Jayaraj and Ben Dodson aren't connected to this project.*
 
-## Licence
+## License
 
 [MIT](LICENSE). The silent output in [`Driver/`](Driver) is built from
 [BlackHole](https://github.com/ExistentialAudio/BlackHole) by Existential Audio, a separate program under the
