@@ -9,6 +9,15 @@
 Hear how a song is built. Ember takes the six channels in Apple Music's Dolby Atmos songs and places them around you, on headphones, two speakers or a full surround system. Solo any channel, focus on the voices or the echoes, and always see whether you're hearing real 5.1, stereo or a simulation. Free and open source for Mac.
 
 <p align="center">
+  <a href="https://github.com/arjunpa0/ember-player/releases/download/v1.0.1/Ember-1.0.1.pkg"><img src="docs/download.png" width="280" alt="Download Ember for Mac"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/arjunpa0/ember-player/releases/latest"><img src="https://img.shields.io/github/v/release/arjunpa0/ember-player?style=flat-square&label=version&labelColor=3a3a3c&color=6e6e73" alt="Latest version"></a>
+  <a href="https://github.com/arjunpa0/ember-player/releases"><img src="https://img.shields.io/github/downloads/arjunpa0/ember-player/total?style=flat-square&label=downloads&labelColor=3a3a3c&color=D34107" alt="Number of downloads"></a>
+</p>
+<p align="center">For macOS 15 or later. Your Mac will ask you to allow it once: <a href="#install">see how</a>.</p>
+
+<p align="center">
   <a href="https://youtu.be/UMn0KoOi5s4"><img src="docs/video.jpg" width="720" alt="Watch the Ember video on YouTube (48 seconds)"></a>
 </p>
 <p align="center"><a href="https://youtu.be/UMn0KoOi5s4">Watch the video</a> (48 seconds, best with headphones)</p>
@@ -52,7 +61,7 @@ Have a song that doesn't sound right, or an idea for what should come next? [Tel
 
 You need a Mac with macOS 15 or later and the Music app.
 
-1. Download the `.pkg` file from the [latest release](https://github.com/arjunpa0/ember-player/releases/latest) and open it.
+1. [Download Ember](https://github.com/arjunpa0/ember-player/releases/download/v1.0.1/Ember-1.0.1.pkg) and open the file. Older versions are under [Releases](https://github.com/arjunpa0/ember-player/releases).
 2. macOS will say that it can't check the file, because it isn't registered with Apple. To open it anyway, go to
    **System Settings › Privacy & Security**, scroll down, and click **Open Anyway**.
 3. Follow the steps. All sound on your Mac stops for a moment at the end.
