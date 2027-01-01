@@ -1,6 +1,6 @@
 # Using Ember
 
-This guide is for Ember 1.0. To install it first, see the [README](../README.md#install).
+This guide is for Ember 1.0. To install it first, see the [README](../README.md#installation).
 
 ## Start listening
 

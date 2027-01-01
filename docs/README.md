@@ -7,4 +7,4 @@
 | [How Ember is built](ARCHITECTURE.md) | Find your way around the code |
 | [Contributing](../CONTRIBUTING.md) | Report a problem, or change something |
 
-To install or remove Ember, see the [README](../README.md#install).
+To install or remove Ember, see the [README](../README.md#installation).

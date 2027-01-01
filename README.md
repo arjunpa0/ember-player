@@ -1,76 +1,95 @@
-<p align="center">
-  <img src="docs/icon.png" width="200" alt="Ember's icon: the grooves of a record, drawn as an e with an orange line">
-</p>
+<div align="center">
 
-<h1 align="center">Ember</h1>
+<img src="docs/icon.png" width="140" alt="Ember's icon: the grooves of a record, drawn as an e with an orange line">
 
-<p align="center"><strong>Hear how Dolby Atmos songs are mixed, speaker by speaker</strong></p>
+# Ember
 
-Hear how a song is built. Ember takes the six channels in Apple Music's Dolby Atmos songs and places them around you, on headphones, two speakers or a full surround system. Solo any channel, focus on the voices or the echoes, and always see whether you're hearing real 5.1, stereo or a simulation. Free and open source for Mac.
+**Ember is a free Mac app that plays Dolby Atmos songs in surround, on the headphones or speakers you already have.**
 
-<p align="center">
-  <a href="https://github.com/arjunpa0/ember-player/releases/download/v1.0.1/Ember-1.0.1.pkg"><img src="docs/download.png" width="280" alt="Download Ember for Mac"></a>
-</p>
-<p align="center">
-  <a href="https://github.com/arjunpa0/ember-player/releases/latest"><img src="https://img.shields.io/github/v/release/arjunpa0/ember-player?style=flat-square&label=version&labelColor=3a3a3c&color=6e6e73" alt="Latest version"></a>
-  <a href="https://github.com/arjunpa0/ember-player/releases"><img src="https://img.shields.io/github/downloads/arjunpa0/ember-player/total?style=flat-square&label=downloads&labelColor=3a3a3c&color=D34107" alt="Number of downloads"></a>
-</p>
-<p align="center">For macOS 15 or later. Your Mac will ask you to allow it once: <a href="#install">see how</a>.</p>
+No Atmos gear needed. Six channels from Apple Music, placed around you, and any one of them on its own.
 
-<p align="center">
-  <a href="https://youtu.be/UMn0KoOi5s4"><img src="docs/video.jpg" width="720" alt="Watch the Ember video on YouTube (48 seconds)"></a>
-</p>
-<p align="center"><a href="https://youtu.be/UMn0KoOi5s4">Watch the video</a> (48 seconds, best with headphones)</p>
+[Installation](#installation) • [Usage](#usage) • [FAQ](#faq) • [Permissions](#permissions) • [Roadmap](#roadmap) • [How it works](#how-it-works) • [Contributing](#contributing)
 
-## What it does
+<img src="docs/demo.gif" width="800" alt="The Ember player with six glowing speakers around a record. They are clicked off one by one until only the center speaker plays, and then all come back.">
 
-- **Real 5.1 surround.** Songs with a Dolby Atmos mix arrive from Music as six separate channels.
-- **A speaker for every channel.** Click one to turn it off, or double-click it to hear it alone. Each one glows as loudly as it plays.
-- **Voices or Echoes** in one click: only the center, or only the surround speakers.
-- **3D sound on headphones.** The speakers are placed around your head, with head tracking if your headphones have it.
-- **Stereo songs stay stereo,** with only the left and right speakers. Or let Ember spread them over all speakers, labelled "Simulated".
-- **Boost** for quiet speakers, which holds itself back before it gets too loud.
-- **Connected to Music by itself.** Open the app, and whatever Music plays is heard through it.
-- **In the menu bar.** Click Ember's icon at the top of the screen to open the player, and anywhere else to close it. The tag beside it says what you hear: "5.1", "Stereo" or "Simulated". The arrow in the corner makes the player small. It can open by itself when you log in.
-- **Music's controls:** play, pause, skip, seek, and the song's picture.
+<a href="https://github.com/arjunpa0/ember-player/releases/download/v1.0.1/Ember-1.0.1.pkg"><img src="docs/download.png" width="280" alt="Download Ember for Mac"></a>
 
-## What it can't do
+<a href="https://github.com/arjunpa0/ember-player/releases/latest"><img src="https://img.shields.io/github/v/release/arjunpa0/ember-player?style=flat-square&labelColor=3a3a3c&label=version&color=6e6e73" alt="Latest version"></a> <a href="https://github.com/arjunpa0/ember-player/releases"><img src="https://img.shields.io/github/downloads/arjunpa0/ember-player/total?style=flat-square&labelColor=3a3a3c&label=downloads&color=D34107" alt="Number of downloads"></a> <img src="https://img.shields.io/badge/macOS-15%2B-6e6e73?style=flat-square&labelColor=3a3a3c" alt="For macOS 15 or later"> <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6e6e73?style=flat-square&labelColor=3a3a3c" alt="MIT license"></a>
 
-- It plays 5.1, not full Dolby Atmos: the sound that reaches it has no height channels.
-- Speakers are not instruments. If a voice was mixed into the left and right speakers too, turning
-  off the center won't remove it.
-- On two speakers, or headphones, surround is always a simulation of a room.
+[Watch the video with sound](https://youtu.be/UMn0KoOi5s4) (48 seconds, best with headphones)
 
-The label beside the song always tells you which kind of sound you hear. Click it for the details.
+</div>
 
-## What's next
-
-**Your own files** · *in progress*
-
-Ember is learning to play the surround music you already have. Choose a folder, and your songs become a playlist: Dolby Digital, DTS, FLAC and more, in 5.1, 7.1 or stereo. Turn a speaker off, hear one alone, or listen to only the echoes, just as with Apple Music.
-
-It isn't in the download yet. Follow the progress, or build it yourself, on the [`local-files` branch](https://github.com/arjunpa0/ember-player/tree/local-files).
-
-**Ember for Windows** · *planned*
-
-Ember is only for Mac today. A Windows version is planned, starting with your own surround files.
-
-Have a song that doesn't sound right, or an idea for what should come next? [Tell me on GitHub](https://github.com/arjunpa0/ember-player/issues).
-
-## Install
+## Installation
 
 You need a Mac with macOS 15 or later and the Music app.
 
-1. [Download Ember](https://github.com/arjunpa0/ember-player/releases/download/v1.0.1/Ember-1.0.1.pkg) and open the file. Older versions are under [Releases](https://github.com/arjunpa0/ember-player/releases).
-2. macOS will say that it can't check the file, because it isn't registered with Apple. To open it anyway, go to
-   **System Settings › Privacy & Security**, scroll down, and click **Open Anyway**.
-3. Follow the steps. All sound on your Mac stops for a moment at the end.
-4. Open **Ember** from your Applications folder. It has no Dock icon: look for its icon in the menu bar.
-5. In Music, set **Settings › Playback › Dolby Atmos** to **Automatic**, for songs in real surround.
+1. [Download Ember](https://github.com/arjunpa0/ember-player/releases/download/v1.0.1/Ember-1.0.1.pkg) and open the file.
+2. Allow it once, as described below, and follow the steps. All sound on your Mac stops for a moment at the end.
+3. Open **Ember** from your Applications folder. It has no Dock icon: look for its icon in the menu bar.
+4. In Music, set **Settings › Playback › Dolby Atmos** to **Automatic**.
 
-Need a song to start with? [Spatial Audio Finder](https://bendodson.com/projects/spatial-audio-finder/) shows which songs by an artist are in Spatial Audio.
+> [!IMPORTANT]
+> macOS will say that it can't check the file, because it isn't registered with Apple. To open it anyway, go to **System Settings › Privacy & Security**, scroll down, and click **Open Anyway**.
 
-### The surround output
+Older versions are under [Releases](https://github.com/arjunpa0/ember-player/releases).
+
+## Usage
+
+Play a Dolby Atmos song you know by heart, click Ember's icon, and try this:
+
+| Do this | And you hear |
+| --- | --- |
+| Click **Voices** | Only the center, where most songs put the singer |
+| Click **Echoes** | Only the surround speakers: echoes, choirs and wide sounds |
+| Click a speaker | The song without it |
+| Double-click a speaker | That speaker alone. Double-click it again to go back |
+| Click **All** | The whole song |
+
+> [!TIP]
+> No song in mind? [Spatial Audio Finder](https://bendodson.com/projects/spatial-audio-finder/) shows which songs by an artist are in Spatial Audio.
+
+[Using Ember](docs/GUIDE.md) explains every control.
+
+## FAQ
+
+<details>
+<summary><strong>Do I need headphones or speakers made for Dolby Atmos?</strong></summary>
+
+No. Any headphones or speakers that work with your Mac will do. Ember takes the six channels of the song and places them around you. On headphones and on two speakers, that room is simulated.
+
+</details>
+
+<details>
+<summary><strong>Is this full Dolby Atmos?</strong></summary>
+
+No. Ember plays the 5.1 version that Music sends: six channels, without the height channels.
+
+</details>
+
+<details>
+<summary><strong>Can I remove the vocals, or hear just the drums?</strong></summary>
+
+Not exactly. Speakers are not instruments. In many songs the lead voice is mostly in the center, but if it was mixed into the left and right speakers too, turning off the center won't remove it.
+
+</details>
+
+<details>
+<summary><strong>Is it real surround on headphones?</strong></summary>
+
+The six channels are real. The speakers around you are simulated, on headphones and on two speakers. The label beside the song always tells you which kind of sound you hear. Click it for the details.
+
+</details>
+
+<details>
+<summary><strong>Why do I only hear stereo?</strong></summary>
+
+The song may have no Dolby Atmos mix, or **Settings › Playback › Dolby Atmos** in Music may not be on **Automatic**. [Troubleshooting](docs/TROUBLESHOOTING.md) has the other causes.
+
+</details>
+
+<details>
+<summary><strong>Why does it add an output called “Ember” to my Mac?</strong></summary>
 
 Music only sends 5.1 to an output with 5.1 speakers. The installer adds a silent one, called "Ember", that
 stands in for them. To leave it out, click **Customize** in the installer; everything still works, in stereo.
@@ -81,18 +100,10 @@ a few seconds after the other app stops. Your output also comes back a few secon
 you quit. If the app ever crashes, it comes back the next time you
 open the app, or when you pick it in the Mac's Sound settings.
 
-### Permissions
+</details>
 
-macOS asks for these the first time you open the app and play music:
-
-| Permission | Why |
-| --- | --- |
-| System audio recording | To hear the Music app. Nothing is recorded or saved. |
-| Control of Music | To show the song, and to play, pause, skip and seek. |
-
-The app makes no network connections. After an update, macOS may ask again.
-
-### Uninstall
+<details>
+<summary><strong>How do I uninstall it?</strong></summary>
 
 Quit Ember (right-click its icon in the menu bar) and move `Ember.app` to the Trash. Then remove the surround output. This asks
 for your password, and all sound stops for a moment at the end:
@@ -109,6 +120,30 @@ sudo pkgutil --forget local.ember.app
 ```bash
 sudo killall coreaudiod
 ```
+
+</details>
+
+Something else? See [Troubleshooting](docs/TROUBLESHOOTING.md), or [ask on GitHub](https://github.com/arjunpa0/ember-player/issues).
+
+## Permissions
+
+macOS asks for these the first time you open the app and play music:
+
+| Permission | Why |
+| --- | --- |
+| System audio recording | To hear the Music app. Nothing is recorded or saved. |
+| Control of Music | To show the song, and to play, pause, skip and seek. |
+
+The app makes no network connections. After an update, macOS may ask again.
+
+## Roadmap
+
+- [x] Apple Music in real 5.1
+- [x] Any speaker on its own
+- [ ] **Your own files** (in progress): Dolby Digital, DTS, FLAC and more, in 5.1, 7.1 or stereo. Follow it on the [`local-files` branch](https://github.com/arjunpa0/ember-player/tree/local-files)
+- [ ] **Ember for Windows** (planned), starting with your own surround files
+
+Have an idea for what should come next? [Tell me on GitHub](https://github.com/arjunpa0/ember-player/issues).
 
 ## How it works
 
@@ -135,28 +170,13 @@ The code is plain Swift without other packages, in five small parts:
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how they fit together, and where to change what.
 
-## Docs
-
-- [Using Ember](docs/GUIDE.md): every control in the player
-- [Troubleshooting](docs/TROUBLESHOOTING.md): no sound, only stereo, or a missing permission
-- [How Ember is built](docs/ARCHITECTURE.md): the parts, and where to change what
-
-## Contribute
+## Contributing
 
 Reports, ideas and code are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to start.
 
-## Develop
-
-Run the tests. They need no speakers, no permissions and no Music app:
-
 ```bash
-./test.sh
-```
-
-Open the player on made-up music, without any sound:
-
-```bash
-swift run Ember --demo
+swift run Ember --demo   # the player on made-up music, without any sound
+./test.sh                # the tests: no speakers, permissions or Music app needed
 ```
 
 ## Thanks
@@ -168,10 +188,6 @@ Ember began with his songs. There is so much going on in them: voices, echoes, r
 **Ben Dodson, for Spatial Audio Finder**
 
 Building Ember meant finding songs that are really mixed for surround, and Apple Music doesn't make them easy to search for. [Spatial Audio Finder](https://bendodson.com/projects/spatial-audio-finder/) solved that for me. Thank you for making it and sharing it with everyone.
-
-### Find songs to try
-
-I recommend [Spatial Audio Finder](https://bendodson.com/projects/spatial-audio-finder/) to anyone using Ember. Enter an artist's name, choose the artist, and it shows which of their songs on Apple Music are in Spatial Audio, including Dolby Atmos. Start with an artist you know well: it's easiest to notice something new in a song you've heard a hundred times.
 
 *Harris Jayaraj and Ben Dodson aren't connected to this project.*
 
