@@ -4,9 +4,7 @@
 
 # Ember
 
-**Ember is a free Mac app that plays Dolby Atmos songs in surround, on the headphones or speakers you already have.**
-
-No Atmos gear needed. Six channels from Apple Music, placed around you, and any one of them on its own.
+**A song has many parts, but you only hear them all together.<br>Ember lets you hear them one speaker at a time.**
 
 [Installation](#installation) • [Usage](#usage) • [FAQ](#faq) • [Permissions](#permissions) • [Roadmap](#roadmap) • [How it works](#how-it-works) • [Contributing](#contributing)
 
@@ -19,6 +17,10 @@ No Atmos gear needed. Six channels from Apple Music, placed around you, and any 
 [Watch the video with sound](https://youtu.be/UMn0KoOi5s4) (48 seconds, best with headphones)
 
 </div>
+
+Play a Dolby Atmos song in Apple Music and double-click a speaker. Everything else goes quiet, and you hear only what that speaker plays: often the singer, the echoes or the deep bass.
+
+It's for anyone who loves music and wants to hear more in the songs they know. Most tools like this are made for professionals. Ember is simple, free and open source, and works with the headphones or speakers you already have.
 
 ## Installation
 
